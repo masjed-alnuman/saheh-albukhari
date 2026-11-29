@@ -31,6 +31,9 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # لا تثبّت حزمة "tools" القديمة؛ نثبّت ما نحتاجه يدوياً أدناه.
+          packages: ''
 
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses > /dev/null || true
