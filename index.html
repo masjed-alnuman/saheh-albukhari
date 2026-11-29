@@ -1781,7 +1781,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
       <div class="dlg-ico gold"><i class="fa-solid fa-mosque"></i></div>
       <div>
         <h3>أهلاً بك في النسخة المطوّرة</h3>
-        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 2.2</p>
+        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.1</p>
       </div>
     </div>
     <div class="dlg-body">
@@ -2026,7 +2026,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
 /* ============================================================
    0. ثوابت وأدوات
    ============================================================ */
-const VERSION = '3.4.0';
+const VERSION = '3.4.1';
 const LS_STATE = 'bukhari.state.v2';
 const LS_BACKUPS = 'bukhari.backups.v2';
 const LS_CLIENT = 'bukhari.clientId';
@@ -5682,6 +5682,21 @@ async function init() {
 
   if (!adminSessionUnlocked()) {
     if (!savedAdminTokenOk()) { showLock(); return; }
+    try {
+      const storedHash = getAdminTokenHash();
+      if (syncUrl() && storedHash) {
+        const check = await verifyAdminToken(syncUrl(), storedHash);
+        if (!check || !check.ok) {
+          setAdminTokenHash('');
+          showLock();
+          const err = $('#lockError');
+          if (err) err.textContent = 'تم تغيير مفتاح الإدارة — أدخل المفتاح الجديد';
+          return;
+        }
+      }
+    } catch (e) {
+      // تعذر التحقق الآن (شبكة) — يُسمح بالفتح المحلي، والخادم سيرفض الحفظ إن كانت البصمة قديمة.
+    }
     try { sessionStorage.setItem(SS_ADMIN_UNLOCK, '1'); } catch (e) {}
     hideLock();
   }
