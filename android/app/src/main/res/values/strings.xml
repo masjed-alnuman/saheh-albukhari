@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">مجلس البخاري</string>
+
+    <string name="error_title">تعذّر الاتصال بالموقع</string>
+    <string name="error_body">تحقّق من اتصالك بالإنترنت، ثم أعد المحاولة.</string>
+    <string name="retry">إعادة المحاولة</string>
+
+    <string name="ssl_error">تعذّر إنشاء اتصال آمن بالموقع.</string>
+    <string name="no_app">لا يوجد تطبيق مناسب لفتح هذا الرابط.</string>
+    <string name="no_file_picker">لا يوجد تطبيق لاختيار الملفات على هذا الجهاز.</string>
+    <string name="camera_denied">يلزم السماح بالكاميرا لمسح رمز QR.</string>
+    <string name="choose_file">اختر ملفاً</string>
+
+    <string name="download_saved">تم حفظ الملف في التنزيلات: %1$s</string>
+    <string name="download_saved_share">تم حفظ الملف: %1$s. اختر تطبيقاً لفتحه أو مشاركته.</string>
+    <string name="download_failed">تعذّر حفظ الملف.</string>
+    <string name="download_too_large">الملف كبير جداً للحفظ.</string>
+    <string name="share_file">فتح أو مشاركة الملف</string>
+</resources>

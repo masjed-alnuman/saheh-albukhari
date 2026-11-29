@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bukhari_bg">#0c0c0c</color>
+    <color name="bukhari_surface">#1a1a1a</color>
+    <color name="bukhari_green">#34d399</color>
+    <color name="bukhari_green_dark">#0b6b29</color>
+    <color name="bukhari_text">#f5f5f5</color>
+    <color name="bukhari_muted">#a3a3a3</color>
+    <color name="ic_launcher_background">#ffffff</color>
+</resources>

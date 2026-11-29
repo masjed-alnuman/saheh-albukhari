@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.Bukhari" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/bukhari_bg</item>
+        <item name="android:statusBarColor">@color/bukhari_bg</item>
+        <item name="android:navigationBarColor">@color/bukhari_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="colorAccent">@color/bukhari_green</item>
+        <item name="android:colorAccent">@color/bukhari_green</item>
+        <item name="android:textColorPrimary">@color/bukhari_text</item>
+    </style>
+
+    <style name="Theme.Bukhari.Splash" parent="Theme.Bukhari">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+    </style>
+
+</resources>

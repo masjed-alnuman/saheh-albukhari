@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 7–9: ملفات التنزيل داخل مجلد التطبيق الخارجي. -->
+    <external-files-path
+        name="external_downloads"
+        path="Download/" />
+    <!-- احتياط: إن لم يتوفر التخزين الخارجي. -->
+    <files-path
+        name="internal_downloads"
+        path="downloads/" />
+</paths>

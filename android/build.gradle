@@ -1,0 +1,5 @@
+// مشروع غلاف Android لموقع «مجلس رواية صحيح البخاري».
+// يُبنى عبر GitHub Actions باستخدام Gradle 8.9 و JDK 17.
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}
