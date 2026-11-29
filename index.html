@@ -1576,7 +1576,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
             </label>
           </div>
         </div>
-        <p class="note" style="margin-bottom:0">لا يسجّل حضوراً لأي طالب. كل من لم يُسجَّل حضوره في الأسابيع الأقدم من آخر أسبوع مُولَّد سيُحسب <b style="color:#fca5a5">غائباً ✗</b> تلقائياً. تُرتَّب الأسابيع تلقائياً حسب التاريخ وتُعاد تسميتها «الأسبوع 1، 2، 3...».</p>
+        <p class="note" style="margin-bottom:0">لا يسجّل حضوراً لأي طالب. كل من لم يُسجَّل حضوره في الأسابيع الأقدم من آخر أسبوع مُولَّد سيُحسب <b style="color:#fca5a5">غائباً ✗</b> تلقائياً. الأسابيع الموجودة تبقى كما هي (تسميتها ورقمها وتاريخها)، والجديدة فقط تُرقَّم وتُسمّى بعد أعلى رقم موجود.</p>
       </div>
       <div class="dlg-foot">
         <button class="btn btn-primary" type="submit"><i class="fa-solid fa-wand-magic-sparkles"></i>توليد</button>
@@ -1795,7 +1795,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
       <div class="dlg-ico gold"><i class="fa-solid fa-mosque"></i></div>
       <div>
         <h3>أهلاً بك في النسخة المطوّرة</h3>
-        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.4</p>
+        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.5</p>
       </div>
     </div>
     <div class="dlg-body">
@@ -1806,6 +1806,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
             <li>البيانات تُحفظ تلقائياً على الجهاز — لا تضيع عند إغلاق المتصفح.</li>
             <li>مزامنة تلقائية مع Google Sheets بين أجهزة المشرفين.</li>
             <li>وقت تسجيل كل حضور + وقت بدء كل مجلس (من البداية / دقائق التأخير).</li>
+            <li>تعديل السجل يحدد الحالة صريحاً (حاضر/غائب/لم يُسجَّل) دون تحويل الغائب إلى حاضر، والأسابيع المولَّدة الجديدة فقط تُرقَّم.</li>
             <li>نسخ احتياطي واستعادة، حذف وتراجع، وتقارير قابلة للطباعة.</li>
           </ul>
         </div>
@@ -1896,6 +1897,15 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
     </div>
     <form id="attEditForm">
       <div class="dlg-body">
+        <div class="box" style="margin-bottom:10px">
+          <div class="lbl" style="margin-bottom:6px">حالة الحضور — تُحدَّد صريحاً <span class="req">*</span></div>
+          <div class="seg" id="attEditStatusSeg" role="group" aria-label="حالة الحضور لهذا الأسبوع">
+            <button type="button" data-action="attEditStatus" data-st="present" class="active"><i class="fa-solid fa-check"></i> حاضر</button>
+            <button type="button" data-action="attEditStatus" data-st="absent"><i class="fa-solid fa-xmark"></i> غائب</button>
+            <button type="button" data-action="attEditStatus" data-st="pending"><i class="fa-solid fa-minus"></i> لم يُسجَّل</button>
+          </div>
+          <p class="note" id="attEditStatusNote" style="margin:6px 0 0">اختر الحالة قبل الحفظ — لا تُغيَّر الحالة تلقائياً.</p>
+        </div>
         <div class="form-grid">
           <div>
             <label class="lbl" for="attEditIn">وقت الدخول</label>
@@ -1921,7 +1931,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
             <input class="inp" id="attEditMissed" type="number" min="0" step="1" placeholder="اتركه فارغاً للحساب التلقائي">
           </div>
         </div>
-        <p class="note">اكتب دقائق التأخير وينحسب وقت الدخول تلقائياً، أو عدّل وقت الدخول مباشرة. «الوقت الفائت» يظهر بدل الحساب التلقائي (0 = لا فائت).</p>
+        <p class="note">الحالة تُختار من الأعلى. «حاضر»: اكتب دقائق التأخير وينحسب وقت الدخول تلقائياً، أو عدّل وقت الدخول مباشرة. «غائب» أو «لم يُسجَّل»: لا يُطلب وقت، وتُحذف أوقات ذلك الأسبوع. «الوقت الفائت» يظهر بدل الحساب التلقائي (0 = لا فائت) ويُستخدم مع «حاضر» فقط.</p>
         <div class="box" id="attEditPreview" style="font-size:11.5px;color:var(--muted)"></div>
       </div>
       <div class="dlg-foot">
@@ -2040,7 +2050,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
 /* ============================================================
    0. ثوابت وأدوات
    ============================================================ */
-const VERSION = '3.4.4';
+const VERSION = '3.4.5';
 const LS_STATE = 'bukhari.state.v2';
 const LS_BACKUPS = 'bukhari.backups.v2';
 const LS_CLIENT = 'bukhari.clientId';
@@ -3634,7 +3644,7 @@ function setAttendance(sid, wid, st, opts) {
   const had = !!prevRec;
   if (prev === st && had && !opts.force) return;
 
-  const rec = { s: st, t: now(), u: now(), manual: true };
+  const rec = { s: st, t: w.date === isoOf(new Date()) ? now() : 0, u: now(), manual: true };
   if (prevRec && prevRec.out) rec.out = prevRec.out;
   if (prevRec && prevRec.missedOverride !== null && prevRec.missedOverride !== undefined) rec.missedOverride = prevRec.missedOverride;
   if (st === 'present' && prevRec && prevRec.s === 'present' && prevRec.t) rec.t = prevRec.t;
@@ -3841,7 +3851,7 @@ function handleStudentSubmit(e) {
   const att = pastAttendanceMap();
   const allWeeks = weeksSorted();
   const latest = allWeeks.length ? allWeeks[allWeeks.length - 1] : null;
-  if (latest && $('#markPresentNow').checked) att[latest.id] = { s: 'present', t: now(), u: now(), manual: true };
+  if (latest && $('#markPresentNow').checked) att[latest.id] = { s: 'present', t: latest.date === isoOf(new Date()) ? now() : 0, u: now(), manual: true };
 
   const s = {
     id: uid('stu'), serialNumber: serial,
@@ -3924,6 +3934,29 @@ function hhmmOfTs(ts) {
   if (isNaN(d.getTime())) return '';
   return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
 }
+function attEditStatus() {
+  const b = $('#attEditStatusSeg button.active');
+  const v = b ? b.dataset.st : '';
+  return v === 'present' || v === 'absent' ? v : 'pending';
+}
+function setAttEditStatus(st) {
+  const cur = st === 'present' || st === 'absent' ? st : 'pending';
+  $$('#attEditStatusSeg button').forEach(b => b.classList.toggle('active', b.dataset.st === cur));
+  const isPresent = cur === 'present';
+  ['attEditIn', 'attEditLate', 'attEditOut'].forEach(id => {
+    const el = $('#' + id);
+    if (el) el.disabled = !isPresent;
+  });
+  const note = $('#attEditStatusNote');
+  if (note) {
+    note.innerHTML = isPresent
+      ? 'سيُسجَّل <b>حاضراً</b> بالأوقات أدناه. اترك وقت الدخول فارغاً ليُحسب من بداية الفترة الأولى.'
+      : cur === 'absent'
+        ? 'سيُسجَّل <b>غائباً</b> في هذا الأسبوع، وتُحذف أوقات الدخول/الخروج المسجّلة، ولا يُطلب وقت.'
+        : 'سيُحذف سجل هذا الأسبوع وأوقاته ويُعاد <b>لم يُسجَّل</b>، ولا يُطلب وقت.';
+  }
+  return cur;
+}
 function attEditPreview(s, w) {
   const box = $('#attEditPreview');
   if (!box) return;
@@ -3956,13 +3989,16 @@ function openAttEdit(sid, wid) {
     late = ps[0].late || 0;
   }
   $('#attEditSub').textContent = s.fullName + ' — ' + w.label + ' (' + w.date + ')';
-  $('#attEditIn').value = rec && rec.t ? hhmmOfTs(rec.t) : (startHH || '');
-  $('#attEditLate').value = late === '' ? '' : late;
-  $('#attEditOut').value = rec && rec.out ? hhmmOfTs(rec.out) : '';
+  const curS = rec ? rec.s : 'pending';
+  setAttEditStatus(curS);
+  const isPresent = curS === 'present';
+  $('#attEditIn').value = isPresent ? (rec && rec.t ? hhmmOfTs(rec.t) : (startHH || '')) : '';
+  $('#attEditLate').value = isPresent && late !== '' ? late : '';
+  $('#attEditOut').value = isPresent && rec && rec.out ? hhmmOfTs(rec.out) : '';
   $('#attEditMissed').value = rec && rec.missedOverride !== null && rec.missedOverride !== undefined ? rec.missedOverride : '';
   attEditPreview(s, w);
   openModal('modalAttEdit');
-  setTimeout(() => $('#attEditLate').focus(), 80);
+  setTimeout(() => { if (isPresent) $('#attEditLate').focus(); }, 80);
 }
 function setAttLate(n) {
   const inp = $('#attEditLate');
@@ -3976,6 +4012,29 @@ function handleAttEditSubmit(e) {
   const w = getWeek(attEditWid);
   if (!s || !w) return;
   if (w.locked) { closeModal('modalAttEdit'); weekLockedMsg(w); return; }
+
+  const status = attEditStatus();
+  const prevRec = recOf(s.attendance ? s.attendance[w.id] : null);
+
+  if (status !== 'present') {
+    if (!s.attendance) s.attendance = {};
+    if (status === 'absent') {
+      s.attendance[w.id] = { s: 'absent', t: 0, u: now(), manual: true };
+    } else {
+      delete s.attendance[w.id];
+    }
+    if (s.events) delete s.events[w.id];
+    s.updatedAt = now();
+    if (w.isDefault) { w.isDefault = false; w.updatedAt = now(); }
+    saveState(); render();
+    closeModal('modalAttEdit');
+    if ($('#modalInfo').classList.contains('open')) openInfo(s.id);
+    toast(status === 'absent'
+      ? 'تم تسجيل ' + s.fullName + ' غائباً — ' + w.label
+      : 'تم إلغاء سجل ' + s.fullName + ' — ' + w.label, status === 'absent' ? 'warn' : 'info', { duration: 5000 });
+    return;
+  }
+
   let inHH = validHHMM($('#attEditIn').value);
   const outHH = validHHMM($('#attEditOut').value);
   const lateRaw = $('#attEditLate').value.trim();
@@ -4023,8 +4082,7 @@ function handleAttEditSubmit(e) {
   if (events.length) s.events[w.id] = events;
   else delete s.events[w.id];
 
-  const prev = recOf(s.attendance ? s.attendance[w.id] : null);
-  const rec = prev ? Object.assign({}, prev) : { s: 'present', t: inTs || now(), u: now() };
+  const rec = prevRec ? Object.assign({}, prevRec) : { s: 'present', t: inTs || now(), u: now() };
   rec.s = 'present';
   if (inTs) rec.t = inTs;
   else if (!rec.t) rec.t = now();
@@ -4247,7 +4305,8 @@ function handleWeekSubmit(e) {
 
 function openBulkWeeks() {
   const today = isoOf(new Date());
-  $('#bulkStartDate').value = '2026-10-29';
+  const last = weeksSorted().slice(-1)[0];
+  $('#bulkStartDate').value = last && last.date ? addDaysISO(last.date, 1) : nextThursdayISO();
   $('#bulkEndDate').value = today;
   $('#bulkCopyTimes').checked = false;
   openModal('modalBulkWeeks');
@@ -4280,10 +4339,14 @@ function handleBulkWeeksSubmit(e) {
   }
   if (!dates.length) { toast('كل أسابيع هذه الفترة موجودة مسبقاً', 'warn', { duration: 5000 }); return; }
 
+  let nextNum = state.weeks
+    .filter(w => !w.deleted)
+    .reduce((m, w) => Math.max(m, Number(w.weekNumber) || 0), 0);
   dates.forEach(date => {
+    nextNum++;
     state.weeks.push({
       id: 'week_' + date.replace(/-/g, '') + '_' + now().toString(36),
-      weekNumber: 0, label: '', date: date,
+      weekNumber: nextNum, label: 'الأسبوع ' + nextNum, date: date,
       startTime: times.startTime, p1Start: times.p1Start, p1End: times.p1End,
       p2Start: times.p2Start, p2End: times.p2End,
       createdAt: now(), updatedAt: now(), locked: false, deleted: false, isDefault: false
@@ -4293,15 +4356,6 @@ function handleBulkWeeksSubmit(e) {
   const all = state.weeks
     .filter(w => !w.deleted)
     .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-  all.forEach((w, i) => {
-    const n = i + 1;
-    const label = 'الأسبوع ' + n;
-    if (w.weekNumber !== n || w.label !== label) {
-      w.weekNumber = n;
-      w.label = label;
-      w.updatedAt = now();
-    }
-  });
   const today = isoOf(new Date());
   const newestCreated = dates[dates.length - 1];
   const filled = fillAbsences(all.filter(w => w.date && w.date < newestCreated && w.date < today));
@@ -4323,7 +4377,7 @@ function fillAbsences(weeksArr) {
       if (!s.attendance) s.attendance = {};
       const cur = recStatus(s.attendance[w.id]);
       if (cur === 'pending') {
-        s.attendance[w.id] = { s: 'absent', t: t, u: t, manual: true };
+        s.attendance[w.id] = { s: 'absent', t: 0, u: t, manual: true };
         s.updatedAt = t;
         changed++;
       }
@@ -5728,6 +5782,7 @@ function bindEvents() {
       case 'infoStudent': openInfo(el.dataset.sid); break;
       case 'editAtt': openAttEdit(el.dataset.sid, el.dataset.wid); break;
       case 'attLate': setAttLate(Number(el.dataset.min)); break;
+      case 'attEditStatus': setAttEditStatus(el.dataset.st); break;
       case 'editStudent':
         closeModal('modalInfo');
         openStudentModal(el.dataset.sid || currentInfoId);
