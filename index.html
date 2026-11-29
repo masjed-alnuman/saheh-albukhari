@@ -1795,7 +1795,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
       <div class="dlg-ico gold"><i class="fa-solid fa-mosque"></i></div>
       <div>
         <h3>أهلاً بك في النسخة المطوّرة</h3>
-        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.3</p>
+        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.4</p>
       </div>
     </div>
     <div class="dlg-body">
@@ -2040,7 +2040,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
 /* ============================================================
    0. ثوابت وأدوات
    ============================================================ */
-const VERSION = '3.4.3';
+const VERSION = '3.4.4';
 const LS_STATE = 'bukhari.state.v2';
 const LS_BACKUPS = 'bukhari.backups.v2';
 const LS_CLIENT = 'bukhari.clientId';
@@ -2848,11 +2848,12 @@ function fetchWithTimeout(url, opts, ms) {
     .finally(() => clearTimeout(t));
 }
 
-/* هل الحالة القادمة من الخادم تحتوي كل تعديلاتنا المحلية؟ (لتأكيد الرفع بأمان) */
-function stateIncludesLocal(remote, localStudents) {
+/* هل الحالة القادمة من الخادم تحتوي كل تعديلاتنا المحلية؟ (لقطة وقت الإرسال) */
+function stateIncludesLocal(remote, snapshot) {
+  const snap = snapshot || {};
   const rmap = new Map();
   (remote.students || []).forEach(s => rmap.set(s.id, s));
-  const list = localStudents || [];
+  const list = snap.students || [];
   for (let i = 0; i < list.length; i++) {
     const l = list[i];
     const r = rmap.get(l.id);
@@ -2875,6 +2876,28 @@ function stateIncludesLocal(remote, localStudents) {
       for (let e = 0; e < levs.length; e++) {
         if (levs[e] && levs[e].id && !rset.has(String(levs[e].id))) return false;
       }
+    }
+  }
+  const wmap = new Map();
+  (remote.weeks || []).forEach(w => wmap.set(w.id, w));
+  const weeks = snap.weeks || [];
+  for (let i = 0; i < weeks.length; i++) {
+    const l = weeks[i];
+    const r = wmap.get(l.id);
+    if (!r) return false;
+    const lu = Number(l.updatedAt) || 0;
+    const ru = Number(r.updatedAt) || 0;
+    if (lu < ru) continue; // الخادم أحدث — التغيير الأقدم مُتجاوَز
+    const norm = (v) => String(v == null ? '' : v);
+    const weekFields = (w) => [
+      !!w.deleted, !!w.locked, norm(w.date), norm(w.label),
+      norm(w.p1Start || w.startTime || ''), norm(w.p1End || ''),
+      norm(w.p2Start || ''), norm(w.p2End || '')
+    ];
+    const lf = weekFields(l);
+    const rf = weekFields(r);
+    for (let f = 0; f < lf.length; f++) {
+      if (lf[f] !== rf[f]) return false;
     }
   }
   return true;
@@ -2914,7 +2937,10 @@ async function pushState(manual) {
   clearTimeout(pushTimer);
   let pending = syncSt.pendingPush;
   if (!pending) {
-    pending = { id: newPushId(), baseV: syncSt.remoteV || '', at: now(), attempts: 0, students: state.students };
+    pending = {
+      id: newPushId(), baseV: syncSt.remoteV || '', at: now(), attempts: 0,
+      snapshot: JSON.parse(JSON.stringify({ students: state.students || [], weeks: state.weeks || [] }))
+    };
     syncSt.pendingPush = pending;
   } else if (!pending.baseV && syncSt.remoteV) {
     pending.baseV = syncSt.remoteV;
@@ -2967,9 +2993,12 @@ async function pullState(manual) {
       if (p && syncSt.lastSeenPushId === p.id) {
         clearPendingConfirmed();
         if (manual) toast('تم تأكيد الحفظ في Google Sheets', 'ok');
-      } else if (isDirty() || p) {
+      } else if (p) {
+        schedulePushRetry();
+        if (manual) toast('لم يتأكد الحفظ بعد — ستتم إعادة المحاولة تلقائياً', 'warn', { duration: 6000 });
+      } else if (isDirty()) {
         schedulePush();
-        if (manual) toast('جارٍ إعادة إرسال التعديلات…', 'info');
+        if (manual) toast('جارٍ إرسال التعديلات المحلية…', 'info');
       } else if (manual) {
         toast('كل شيء محدّث بالفعل', 'ok');
       }
@@ -2997,8 +3026,8 @@ async function pullState(manual) {
       if (p) {
         const pv = Number(res.v) || 0;
         const bv = Number(p.baseV) || 0;
-        // تأكيد مباشر، أو تقدّم الخادم مع احتوائه تعديلاتنا المحلية فعلاً
-        if (syncSt.lastSeenPushId === p.id || (pv > bv && stateIncludesLocal(remote, p.students))) clearPendingConfirmed();
+        // تأكيد مباشر، أو تقدّم الخادم مع احتوائه تعديلاتنا المحلية فعلاً (طلاب وأسابيع)
+        if (syncSt.lastSeenPushId === p.id || (pv > bv && stateIncludesLocal(remote, p.snapshot))) clearPendingConfirmed();
         else schedulePushRetry();
       }
     } else {
