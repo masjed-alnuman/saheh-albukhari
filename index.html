@@ -1795,7 +1795,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
       <div class="dlg-ico gold"><i class="fa-solid fa-mosque"></i></div>
       <div>
         <h3>أهلاً بك في النسخة المطوّرة</h3>
-        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.2</p>
+        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.3</p>
       </div>
     </div>
     <div class="dlg-body">
@@ -2040,7 +2040,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
 /* ============================================================
    0. ثوابت وأدوات
    ============================================================ */
-const VERSION = '3.4.2';
+const VERSION = '3.4.3';
 const LS_STATE = 'bukhari.state.v2';
 const LS_BACKUPS = 'bukhari.backups.v2';
 const LS_CLIENT = 'bukhari.clientId';
@@ -2049,6 +2049,7 @@ const LS_ACTIVE = 'bukhari.activeWeek.v2';
 const LS_RANGE = 'bukhari.range.v3';
 const LS_LAST_EXPORT = 'bukhari.lastExport.v3';
 const LS_WEBHOOK = 'bukhari.webhookUrl.v1';
+const LS_DIRTY = 'bukhari.dirty.v1';
 const MAX_BACKUPS = 4;
 const DEFAULT_WEBHOOK = 'https://script.google.com/macros/s/AKfycbznlROSbs0W-jliySIEfgNovTe2BsN2U6BBSlMvmdCz9Psm0NZ7QZ9gHFIK3IVp2IIBLQ/exec';
 /* الرابط المسموح الوحيد للشبكة. عند تغيير النشر يجب تحديث هذا السطر في الكود. */
@@ -2459,11 +2460,16 @@ let currentInfoId = null;
 let confirmCallback = null;
 let saveTimer = null;
 let pushTimer = null;
+let pushRetryTimer = null;
+let pushConfirmTimer = null;
 let pollTimer = null;
 let searchTimer = null;
 const startCache = new Map();
 
-const syncSt = { readOk: null, lastPull: 0, lastPush: 0, lastErr: '', busy: false, remoteV: '', hasKey: null };
+const syncSt = {
+  readOk: null, lastPull: 0, lastPush: 0, lastErr: '', busy: false, remoteV: '', hasKey: null,
+  lastSeenPushId: '', pendingPush: null, retryAt: 0, pollFail: 0, nextPollAt: 0
+};
 
 function getClientId() {
   try {
@@ -2489,6 +2495,7 @@ function defaultState() {
     clientId: getClientId(),
     students: [],
     weeks: [],
+    lastPushId: '',
     settings: { webhookUrl: DEFAULT_WEBHOOK, autoSync: true, interval: 15, updatedAt: 0 },
     updatedAt: now()
   };
@@ -2544,6 +2551,7 @@ function migrate(raw) {
     clientId: base.clientId,
     students: [],
     weeks: [],
+    lastPushId: String(raw.lastPushId || ''),
     settings: Object.assign({}, base.settings, raw.settings || {}),
     updatedAt: Number(raw.updatedAt) || now()
   };
@@ -2638,7 +2646,20 @@ function saveState(opts) {
     toast('تعذر الحفظ على هذا الجهاز — مساحة التخزين ممتلئة', 'error', { duration: 7000 });
   }
   maybeLocalBackup();
-  if (!opts.noSync) schedulePush();
+  if (!opts.noSync) {
+    setDirty(true);
+    schedulePush();
+  }
+}
+
+function isDirty() {
+  try { return localStorage.getItem(LS_DIRTY) === '1'; } catch (e) { return false; }
+}
+function setDirty(v) {
+  try {
+    if (v) localStorage.setItem(LS_DIRTY, '1');
+    else localStorage.removeItem(LS_DIRTY);
+  } catch (e) {}
 }
 
 function maybeLocalBackup() {
@@ -2782,7 +2803,7 @@ function jsonpGet(url, timeout) {
   return jsonpCall(url, { action: 'state', v: syncSt.remoteV || '' }, timeout);
 }
 
-function buildPayload() {
+function buildPayload(pushId, baseV) {
   const students = studentsSorted().map(s => {
     const flat = {};
     Object.keys(s.attendance || {}).forEach(k => { flat[k] = recStatus(s.attendance[k]); });
@@ -2806,10 +2827,80 @@ function buildPayload() {
     adminKey: getSyncKey(),
     adminTokenHash: getAdminTokenHash(),
     updatedAt: now(),
+    pushId: pushId || '',
+    baseV: baseV == null ? '' : String(baseV),
     state: payloadState,
     weeks: weeks,
     students: students
   };
+}
+
+function newPushId() {
+  return 'push_' + now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function fetchWithTimeout(url, opts, ms) {
+  if (typeof AbortController === 'undefined') return fetch(url, opts);
+  const ctrl = new AbortController();
+  const t = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, ms || 12000);
+  return fetch(url, Object.assign({}, opts, { signal: ctrl.signal }))
+    .finally(() => clearTimeout(t));
+}
+
+/* هل الحالة القادمة من الخادم تحتوي كل تعديلاتنا المحلية؟ (لتأكيد الرفع بأمان) */
+function stateIncludesLocal(remote, localStudents) {
+  const rmap = new Map();
+  (remote.students || []).forEach(s => rmap.set(s.id, s));
+  const list = localStudents || [];
+  for (let i = 0; i < list.length; i++) {
+    const l = list[i];
+    const r = rmap.get(l.id);
+    if (!r) return false;
+    if (!!r.deleted !== !!l.deleted && (l.updatedAt || 0) > (r.updatedAt || 0)) return false;
+    const keys = Object.keys(l.attendance || {});
+    for (let j = 0; j < keys.length; j++) {
+      const a = recOf(l.attendance[keys[j]]);
+      const b = r.attendance ? recOf(r.attendance[keys[j]]) : null;
+      if (!b) return false;
+      const au = a.u || a.t || 0;
+      const bu = b.u || b.t || 0;
+      if (au > bu) return false;
+      if (au === bu && a.s !== b.s && a.s !== 'pending' && b.s !== 'pending') return false;
+    }
+    const ew = Object.keys(l.events || {});
+    for (let w = 0; w < ew.length; w++) {
+      const rset = new Set(((r.events || {})[ew[w]] || []).map(e => e.id));
+      const levs = l.events[ew[w]] || [];
+      for (let e = 0; e < levs.length; e++) {
+        if (levs[e] && levs[e].id && !rset.has(String(levs[e].id))) return false;
+      }
+    }
+  }
+  return true;
+}
+
+function clearPendingConfirmed() {
+  syncSt.pendingPush = null;
+  syncSt.retryAt = 0;
+  clearTimeout(pushRetryTimer);
+  clearTimeout(pushConfirmTimer);
+  setDirty(false);
+  syncSt.lastPush = now();
+}
+
+function schedulePushRetry() {
+  if (!syncSt.pendingPush || !syncUrl()) return;
+  const p = syncSt.pendingPush;
+  const delays = [2000, 5000, 15000, 30000, 60000];
+  const d = delays[Math.min(Math.max(0, (p.attempts || 1) - 1), delays.length - 1)];
+  syncSt.retryAt = now() + d;
+  clearTimeout(pushRetryTimer);
+  pushRetryTimer = setTimeout(() => {
+    syncSt.retryAt = 0;
+    if (syncSt.pendingPush && syncUrl()) pushState(false);
+  }, d);
+  renderSyncUI();
 }
 
 async function pushState(manual) {
@@ -2819,21 +2910,39 @@ async function pushState(manual) {
     if (manual) toast('أدخل مفتاح الإدارة أولاً', 'warn');
     return false;
   }
+  if (!state) return false;
+  clearTimeout(pushTimer);
+  let pending = syncSt.pendingPush;
+  if (!pending) {
+    pending = { id: newPushId(), baseV: syncSt.remoteV || '', at: now(), attempts: 0, students: state.students };
+    syncSt.pendingPush = pending;
+  } else if (!pending.baseV && syncSt.remoteV) {
+    pending.baseV = syncSt.remoteV;
+  }
+  pending.attempts = (pending.attempts || 0) + 1;
+  setDirty(true);
+  renderSyncUI();
   try {
-    await fetch(url, {
+    await fetchWithTimeout(url, {
       method: 'POST',
       mode: 'no-cors',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(buildPayload())
-    });
-    syncSt.lastPush = now();
+      body: JSON.stringify(buildPayload(pending.id, pending.baseV))
+    }, 12000);
+    // لا يُعتبر الرفع ناجحاً حتى يؤكده السحب التالي (no-cors لا يكشف حالة الخادم)
     syncSt.lastErr = '';
+    syncSt.retryAt = 0;
     renderSyncUI();
+    clearTimeout(pushConfirmTimer);
+    pushConfirmTimer = setTimeout(() => {
+      if (syncSt.pendingPush && !syncSt.busy) pullState(false);
+    }, 1400);
     return true;
   } catch (e) {
     syncSt.lastErr = e && e.message ? e.message : 'push-failed';
     renderSyncUI();
-    if (manual) toast('تعذر الإرسال إلى Google Sheets — تحقق من الرابط والاتصال', 'error', { duration: 6000 });
+    schedulePushRetry();
+    if (manual) toast('تعذر الإرسال إلى Google Sheets — ستتم إعادة المحاولة', 'error', { duration: 6000 });
     return false;
   }
 }
@@ -2848,29 +2957,54 @@ async function pullState(manual) {
     if (!res || !res.ok) throw new Error('bad-response');
     syncSt.readOk = true;
     syncSt.lastErr = '';
+    syncSt.pollFail = 0;
+    syncSt.nextPollAt = 0;
     if (typeof res.hasKey !== 'undefined') syncSt.hasKey = !!res.hasKey;
+    if (res.lastPushId) syncSt.lastSeenPushId = String(res.lastPushId);
     if (res.unchanged) {
       syncSt.lastPull = now();
+      const p = syncSt.pendingPush;
+      if (p && syncSt.lastSeenPushId === p.id) {
+        clearPendingConfirmed();
+        if (manual) toast('تم تأكيد الحفظ في Google Sheets', 'ok');
+      } else if (isDirty() || p) {
+        schedulePush();
+        if (manual) toast('جارٍ إعادة إرسال التعديلات…', 'info');
+      } else if (manual) {
+        toast('كل شيء محدّث بالفعل', 'ok');
+      }
       renderSyncUI();
-      if (manual) toast('كل شيء محدّث بالفعل', 'ok');
       return true;
     }
     syncSt.remoteV = res.v ? String(res.v) : '';
     if (res.state && Array.isArray(res.state.students)) {
       const remote = migrate(res.state);
+      if (remote.lastPushId) syncSt.lastSeenPushId = String(remote.lastPushId);
       const merged = mergeStates(state, remote);
-      if (fingerprint(merged) !== fingerprint(state)) {
+      const changed = fingerprint(merged) !== fingerprint(state);
+      if (changed) {
         state = merged;
         normalizeSerials();
         initActiveWeek();
         saveState({ noSync: true });
         render();
-        // أعِد دفع الحالة المدمجة حتى يبقى ملف الشيت مطابقاً لجميع الأجهزة
-        schedulePush();
+        if (!syncSt.pendingPush && isDirty()) schedulePush();
         if (manual) toast('تمت مزامنة أحدث البيانات من Google Sheets', 'ok');
       } else if (manual) {
         toast('كل شيء محدّث بالفعل', 'ok');
       }
+      const p = syncSt.pendingPush;
+      if (p) {
+        const pv = Number(res.v) || 0;
+        const bv = Number(p.baseV) || 0;
+        // تأكيد مباشر، أو تقدّم الخادم مع احتوائه تعديلاتنا المحلية فعلاً
+        if (syncSt.lastSeenPushId === p.id || (pv > bv && stateIncludesLocal(remote, p.students))) clearPendingConfirmed();
+        else schedulePushRetry();
+      }
+    } else {
+      const p = syncSt.pendingPush;
+      if (p && syncSt.lastSeenPushId === p.id) clearPendingConfirmed();
+      else if (p) schedulePushRetry();
     }
     syncSt.lastPull = now();
     renderSyncUI();
@@ -2878,8 +3012,11 @@ async function pullState(manual) {
   } catch (e) {
     syncSt.readOk = false;
     syncSt.lastErr = e && e.message ? e.message : 'pull-failed';
+    syncSt.pollFail = (syncSt.pollFail || 0) + 1;
+    syncSt.nextPollAt = now() + Math.min(120000, 5000 * Math.pow(2, Math.min(5, syncSt.pollFail)));
     renderSyncUI();
-    if (manual) toast('تعذرت القراءة من Google Sheets — غالباً نسخة الخادم قديمة، تواصل مع المطوّر لتحديثها', 'error', { duration: 7000 });
+    if (syncSt.pendingPush) schedulePushRetry();
+    if (manual) toast('تعذرت القراءة من Google Sheets — تحقق من الاتصال وحاول مجدداً', 'error', { duration: 7000 });
     return false;
   } finally {
     syncSt.busy = false;
@@ -2892,11 +3029,33 @@ function schedulePush() {
   pushTimer = setTimeout(() => { pushState(false); }, 1800);
 }
 
+function retrySyncNow() {
+  clearTimeout(pushRetryTimer);
+  syncSt.retryAt = 0;
+  if (syncSt.pendingPush) pushState(false);
+  else if (isDirty()) schedulePush();
+  else pullState(false);
+}
+
 async function syncNow(manual) {
   if (manual) toast('جارٍ المزامنة…', 'info', { duration: 2200 });
   const pulled = await pullState(manual);
-  await pushState(manual);
-  if (manual && pulled) toast('تمت المزامنة بنجاح', 'ok');
+  if (!pulled) {
+    if (manual) toast('تعذرت المزامنة — لم يتم رفع أي تعديل', 'error', { duration: 7000 });
+    return false;
+  }
+  const sent = await pushState(manual);
+  if (!sent || !manual) return sent;
+  for (let i = 0; i < 3 && syncSt.pendingPush; i++) {
+    await sleep(1200);
+    await pullState(false);
+  }
+  if (!syncSt.pendingPush) {
+    toast('تمت المزامنة بنجاح وتأكد الحفظ', 'ok');
+    return true;
+  }
+  toast('لم يتأكد الحفظ — ستتم إعادة المحاولة تلقائياً', 'warn', { duration: 7000 });
+  return false;
 }
 
 function startPolling() {
@@ -2906,7 +3065,7 @@ function startPolling() {
     if (document.visibilityState !== 'visible') return;
     if (!state.settings.autoSync || !syncUrl()) return;
     if (syncSt.busy) return;
-    if (syncSt.readOk === false) return; // القارئ غير مدعوم — لا نكرر المحاولة تلقائياً
+    if (syncSt.nextPollAt && now() < syncSt.nextPollAt) return;
     pullState(false);
   }, sec * 1000);
 }
@@ -2919,6 +3078,7 @@ function mergeStates(local, remote) {
     settings: mergeSettings(local.settings || {}, remote.settings || {}),
     students: [],
     weeks: [],
+    lastPushId: String(remote.lastPushId || local.lastPushId || ''),
     updatedAt: Math.max(local.updatedAt || 0, remote.updatedAt || 0)
   };
 
@@ -3171,13 +3331,25 @@ function renderSyncUI() {
     if (syncSt.hasKey && !getSyncKey()) {
       cls = 'dot'; txt = 'الشيت محمي — أدخل مفتاح المزامنة'; clr = 'var(--amber)';
       subTxt = 'الإعدادات ← المزامنة ← مفتاح المزامنة';
+    } else if (syncSt.pendingPush) {
+      const wait = syncSt.retryAt ? Math.max(1, Math.round((syncSt.retryAt - now()) / 1000)) : 0;
+      cls = 'dot'; txt = syncSt.retryAt ? 'فشل تأكيد الحفظ — إعادة المحاولة' : 'جارٍ تأكيد الحفظ…';
+      clr = 'var(--amber)';
+      subTxt = syncSt.retryAt
+        ? 'المحاولة التالية بعد ' + wait + ' ث — البيانات محفوظة محلياً'
+        : 'بانتظار تأكيد Google Sheets';
+    } else if (syncSt.readOk === false) {
+      const wait = syncSt.nextPollAt ? Math.max(1, Math.round((syncSt.nextPollAt - now()) / 1000)) : 0;
+      cls = 'dot'; txt = 'تعذر الاتصال بـ Google Sheets — إعادة المحاولة';
+      clr = 'var(--amber)';
+      subTxt = 'البيانات محفوظة محلياً' + (wait ? ' • المحاولة بعد ' + wait + ' ث' : '');
     } else if (syncSt.lastPull) {
       cls = 'dot ok live'; txt = state.settings.autoSync ? 'مزامنة تلقائية مفعّلة' : 'مرتبط يدوياً';
       clr = 'var(--em-2)';
-      subTxt = 'آخر تحديث ' + hhmmss(syncSt.lastPull) + (syncSt.lastPush ? ' • آخر رفع ' + hhmmss(syncSt.lastPush) : '');
+      subTxt = 'آخر تحديث ' + hhmmss(syncSt.lastPull) + (syncSt.lastPush ? ' • آخر رفع مؤكد ' + hhmmss(syncSt.lastPush) : '');
     } else if (syncSt.lastErr) {
-      cls = 'dot'; txt = 'الرفع إلى Google Sheets يعمل — القراءة تحتاج تحديث الكود'; clr = 'var(--amber)';
-      subTxt = 'الإعدادات › كود Google › الصق الكود الجديد مرة واحدة';
+      cls = 'dot'; txt = 'تعذر الاتصال بـ Google Sheets'; clr = 'var(--amber)';
+      subTxt = 'ستتم إعادة المحاولة تلقائياً';
     } else {
       cls = 'dot ok'; txt = 'مرتبط — بانتظار أول مزامنة'; clr = 'var(--em-2)';
       subTxt = 'سيتم السحب خلال لحظات';
@@ -3193,8 +3365,9 @@ function renderSyncUI() {
     const lines = [];
     lines.push(url ? 'الرابط محفوظ ✓' : 'لا يوجد رابط');
     lines.push(syncSt.lastPull ? 'آخر سحب: ' + hhmmss(syncSt.lastPull) : 'لم يتم السحب بعد');
-    lines.push(syncSt.lastPush ? 'آخر رفع: ' + hhmmss(syncSt.lastPush) : 'لم يتم الرفع بعد');
-    if (syncSt.readOk === false) lines.push('القراءة غير مدعومة — حدّث كود Apps Script');
+    lines.push(syncSt.lastPush ? 'آخر رفع مؤكد: ' + hhmmss(syncSt.lastPush) : 'لم يتم الرفع بعد');
+    if (syncSt.pendingPush) lines.push(syncSt.retryAt ? 'بانتظار التأكيد — إعادة محاولة' : 'جارٍ تأكيد الحفظ');
+    if (isDirty()) lines.push('تعديلات محلية غير مؤكدة');
     if (syncSt.lastErr) lines.push('آخر خطأ: ' + syncSt.lastErr);
     detail.textContent = lines.join(' • ');
   }
@@ -4615,7 +4788,11 @@ function wipeData() {
         localStorage.removeItem(LS_STATE);
         localStorage.removeItem(LS_BACKUPS);
         localStorage.removeItem(LS_ACTIVE);
+        localStorage.removeItem(LS_DIRTY);
       } catch (e) {}
+      syncSt.pendingPush = null;
+      clearTimeout(pushRetryTimer);
+      clearTimeout(pushConfirmTimer);
       state = createInitialWeek(defaultState());
       initActiveWeek();
       saveState({ noSync: true });
@@ -5679,12 +5856,15 @@ function bindEvents() {
   });
 
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && state.settings.autoSync && syncUrl()) pullState(false);
+    if (document.visibilityState === 'visible' && state.settings.autoSync && syncUrl()) {
+      if (syncSt.pendingPush || isDirty() || syncSt.nextPollAt) retrySyncNow();
+      else pullState(false);
+    }
     if (document.visibilityState === 'hidden') stopCamera();
   });
 
   window.addEventListener('online', function () {
-    if (state.settings.autoSync && syncUrl()) { toast('عاد الاتصال — جارٍ المزامنة', 'info'); syncNow(false); }
+    if (state.settings.autoSync && syncUrl()) { toast('عاد الاتصال — جارٍ المزامنة', 'info'); retrySyncNow(); }
   });
   window.addEventListener('offline', function () {
     toast('لا يوجد اتصال — ستبقى البيانات محفوظة على الجهاز', 'warn');
@@ -5723,7 +5903,11 @@ async function init() {
   handleDeepLink();
 
   if (syncUrl() && state.settings.autoSync) {
-    setTimeout(() => { pullState(false); }, 900);
+    setTimeout(() => {
+      pullState(false).then(() => {
+        if (isDirty() && !syncSt.pendingPush) schedulePush();
+      });
+    }, 900);
   }
 
   if (checkinMode) {
