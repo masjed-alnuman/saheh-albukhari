@@ -1631,7 +1631,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
           <label class="lbl" for="bulkText">كل طالب في سطر مستقل — الاسم الكامل</label>
           <textarea class="inp" id="bulkText" rows="7"
             placeholder="محمد أحمد الحمصي&#10;عبد الرحمن خالد النعيمي&#10;أنس محمود الشامي"></textarea>
-          <p class="note">اكتب الاسم الكامل كما تحب أن يظهر. يُمنح كل طالب رقماً تسلسلياً بالترتيب، ويُتجاهل المكرر.</p>
+          <p class="note">اكتب الاسم الكامل كما تحب أن يظهر. يُمنح كل طالب رقماً تسلسلياً بالترتيب، ويمكن تسجيل اسم مطابق برقم جديد.</p>
         </div>
         <div class="box">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
@@ -1795,7 +1795,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
       <div class="dlg-ico gold"><i class="fa-solid fa-mosque"></i></div>
       <div>
         <h3>أهلاً بك في النسخة المطوّرة</h3>
-        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.5</p>
+        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.6</p>
       </div>
     </div>
     <div class="dlg-body">
@@ -2050,7 +2050,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
 /* ============================================================
    0. ثوابت وأدوات
    ============================================================ */
-const VERSION = '3.4.5';
+const VERSION = '3.4.6';
 const LS_STATE = 'bukhari.state.v2';
 const LS_BACKUPS = 'bukhari.backups.v2';
 const LS_CLIENT = 'bukhari.clientId';
@@ -3845,7 +3845,9 @@ function handleStudentSubmit(e) {
   }
 
   const dup = studentsSorted().find(s => normAr(s.fullName) === normAr(fullName));
-  if (dup) { toast('هذا الاسم مسجّل مسبقاً برقم #' + dup.serialNumber, 'warn', { duration: 6000 }); return; }
+  if (dup) {
+    toast('اسم مشابه موجود برقم #' + dup.serialNumber + ' — سيُضاف برقم جديد', 'warn', { duration: 6000 });
+  }
 
   const serial = getNextSerial();
   const att = pastAttendanceMap();
@@ -4520,8 +4522,10 @@ function exportCSV() {
 }
 
 function csvCell(v) {
-  const s = String(v == null ? '' : v);
-  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  let s = String(v == null ? '' : v);
+  // تحييد حقن الصيغ في CSV (Excel/Sheets)
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 
 function periodExportText(p) {
@@ -4683,7 +4687,6 @@ function doImport() {
   const txt = $('#bulkText').value.trim();
   if (!txt) { toast('الصق الأسماء أو ارفع ملفاً أولاً', 'warn'); return; }
   const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  const existing = new Set(studentsSorted().map(s => normAr(s.fullName)));
   let serial = getNextSerial();
   let added = 0, skipped = 0;
 
@@ -4691,8 +4694,8 @@ function doImport() {
     const fullName = line.replace(/[,،\t]+/g, ' ').replace(/\s+/g, ' ').trim();
     const parts = splitFullName(fullName);
     const key = normAr(fullName);
-    if (!key || existing.has(key)) { skipped++; return; }
-    existing.add(key);
+    // الأسماء المكررة مسموحة — كل طالب يميّزه رقمه التسلسلي
+    if (!key) { skipped++; return; }
 
     state.students.push({
       id: uid('stu'), serialNumber: serial++,
@@ -4702,10 +4705,10 @@ function doImport() {
     added++;
   });
 
-  if (!added) { toast('لم يتم إضافة أسماء جديدة (كلها موجودة أو غير صالحة)', 'warn'); return; }
+  if (!added) { toast('لم يتم إضافة أسماء جديدة (كلها غير صالحة)', 'warn'); return; }
   saveState(); render();
   closeModal('modalImport');
-  toast('تم استيراد ' + added + ' طالب' + (skipped ? ' • تجاهل ' + skipped + ' مكرر' : ''), 'ok', { duration: 6000 });
+  toast('تم استيراد ' + added + ' طالب' + (skipped ? ' • تجاهل ' + skipped + ' سطر فارغ' : ''), 'ok', { duration: 6000 });
 }
 
 /* ============================================================
@@ -4960,6 +4963,7 @@ function resetFilters() {
    ============================================================ */
 const QR_FALLBACK_BASE = 'https://masjed-alnuman.github.io/saheh-albukhari/';
 let qrStream = null;
+let qrCamGen = 0;
 let qrRaf = null;
 let qrScanning = false;
 let qrLastCode = '';
@@ -5049,6 +5053,11 @@ async function openScanner() {
   await startCamera();
 }
 
+function qrModalOpen() {
+  const m = $('#modalQR');
+  return !!(m && m.classList.contains('open'));
+}
+
 async function startCamera() {
   const video = $('#qrVideo');
   if (!video) return;
@@ -5057,17 +5066,38 @@ async function startCamera() {
     return;
   }
   if (qrStream) return;
+  const gen = ++qrCamGen;
+  const alive = function () { return gen === qrCamGen && qrModalOpen(); };
+  let stream = null;
+  const release = function () {
+    const s = stream;
+    stream = null;
+    if (!s) return;
+    s.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+    if (qrStream === s) qrStream = null;
+    if (video.srcObject === s) video.srcObject = null;
+  };
   try {
-    qrStream = await navigator.mediaDevices.getUserMedia({
+    stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' } },
       audio: false
     });
-    video.srcObject = qrStream;
+    if (!alive()) { release(); return; }
+    qrStream = stream;
+    video.srcObject = stream;
     await video.play();
+    if (!alive()) {
+      qrScanning = false;
+      if (qrRaf) { cancelAnimationFrame(qrRaf); qrRaf = null; }
+      release();
+      return;
+    }
     setQRStatus('وجّه الكاميرا نحو رمز QR');
     qrScanning = true;
     qrLoop();
   } catch (e) {
+    release();
+    if (!alive()) return;
     const msg = e && e.name === 'NotAllowedError'
       ? 'تم رفض إذن الكاميرا — اسمح بالوصول من إعدادات المتصفح'
       : e && e.name === 'NotFoundError'
@@ -5078,6 +5108,7 @@ async function startCamera() {
 }
 
 function stopCamera() {
+  qrCamGen++;
   qrScanning = false;
   if (qrRaf) { cancelAnimationFrame(qrRaf); qrRaf = null; }
   if (qrStream) {
@@ -5269,6 +5300,7 @@ function tryDeepLink(attempt) {
    13.6 تسجيل الحضور عند الباب (QR واحد)
    ============================================================ */
 let ckSelectedId = null;
+let ckFilteredIds = new Set();
 let ckDone = false;
 let ckMode = null;
 
@@ -5360,6 +5392,7 @@ function ckChoose(mode) {
   ckMode = mode === 'out' ? 'out' : 'in';
   ckDone = false;
   ckSelectedId = null;
+  ckFilteredIds = new Set();
   const inp = $('#ckInput');
   if (inp) inp.value = '';
   const box = $('#ckResults');
@@ -5377,6 +5410,7 @@ function ckBack() {
   ckMode = null;
   ckDone = false;
   ckSelectedId = null;
+  ckFilteredIds = new Set();
   const inp = $('#ckInput');
   if (inp) inp.value = '';
   const box = $('#ckResults');
@@ -5395,6 +5429,7 @@ function renderCkResults() {
   if (!q) {
     box.innerHTML = '';
     ckSelectedId = null;
+    ckFilteredIds = new Set();
     setCkSubmitState();
     return;
   }
@@ -5412,9 +5447,13 @@ function renderCkResults() {
   if (!list.length) {
     box.innerHTML = '<div class="note" style="text-align:center;padding:8px">لا توجد نتيجة — جرّب اسمك الأول أو رقمك.</div>';
     ckSelectedId = null;
+    ckFilteredIds = new Set();
     setCkSubmitState();
     return;
   }
+  ckFilteredIds = new Set(list.map(s => s.id));
+  // الاختيار السابق لا يبقى صالحاً إن لم يعد ضمن النتائج المعروضة
+  if (ckSelectedId && !ckFilteredIds.has(ckSelectedId)) ckSelectedId = null;
   if (list.length === 1) ckSelectedId = list[0].id;
   const wk = latestWeek();
   box.innerHTML = list.map(s => {
@@ -5461,8 +5500,19 @@ function postPunch(type, studentId, at, eventId) {
 }
 
 function ckSubmit() {
+  if (!ckSelectedId || !ckFilteredIds.has(ckSelectedId)) {
+    ckSelectedId = null;
+    setCkSubmitState();
+    toast('اختر اسمك من القائمة أولاً', 'warn');
+    return;
+  }
   const s = getStudent(ckSelectedId);
-  if (!s) { toast('اختر اسمك من القائمة أولاً', 'warn'); return; }
+  if (!s || !ckFilteredIds.has(s.id)) {
+    ckSelectedId = null;
+    setCkSubmitState();
+    toast('اختر اسمك من القائمة أولاً', 'warn');
+    return;
+  }
   if (!ckMode) { toast('اختر نوع التسجيل أولاً', 'warn'); return; }
   const wk = latestWeek();
   if (!wk) { toast('لا يوجد مجلس مسجّل بعد — راجع المشرف', 'warn'); return; }
@@ -5523,6 +5573,7 @@ function ckSubmit() {
 function ckAgain() {
   ckDone = false;
   ckSelectedId = null;
+  ckFilteredIds = new Set();
   ckMode = null;
   const inp = $('#ckInput');
   if (inp) inp.value = '';
