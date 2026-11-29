@@ -26,7 +26,7 @@ SITE = os.environ.get('BUKHARI_SITE', 'https://masjed-alnuman.github.io/saheh-al
 if not SITE.endswith('/'):
     SITE += '/'
 TIMEOUT = 60
-APP_VERSION = '3.4.9'
+APP_VERSION = '3.5.0'
 HEX64 = re.compile(r'\b[0-9a-fA-F]{64}\b')
 HEX64_FULL = re.compile(r'^[0-9a-fA-F]{64}$')
 

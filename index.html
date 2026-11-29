@@ -2050,7 +2050,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
 /* ============================================================
    0. ثوابت وأدوات
    ============================================================ */
-const VERSION = '3.4.9';
+const VERSION = '3.5.0';
 const LS_STATE = 'bukhari.state.v2';
 const LS_BACKUPS = 'bukhari.backups.v2';
 const LS_CLIENT = 'bukhari.clientId';
@@ -2060,7 +2060,7 @@ const LS_RANGE = 'bukhari.range.v3';
 const LS_LAST_EXPORT = 'bukhari.lastExport.v3';
 const LS_WEBHOOK = 'bukhari.webhookUrl.v1';
 const LS_DIRTY = 'bukhari.dirty.v1';
-const MAX_BACKUPS = 4;
+const MAX_BACKUPS = 2;
 const DEFAULT_WEBHOOK = 'https://script.google.com/macros/s/AKfycbznlROSbs0W-jliySIEfgNovTe2BsN2U6BBSlMvmdCz9Psm0NZ7QZ9gHFIK3IVp2IIBLQ/exec';
 /* الرابط المسموح الوحيد للشبكة. عند تغيير النشر يجب تحديث هذا السطر في الكود. */
 const ALLOWED_WEBHOOKS = [DEFAULT_WEBHOOK];
@@ -2697,15 +2697,39 @@ function loadState() {
   }
 }
 
+function isQuotaError_(e) {
+  return !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
+}
+function dropOldestBackup_() {
+  try {
+    const raw = localStorage.getItem(LS_BACKUPS);
+    let list = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(list) || !list.length) return false;
+    list.shift();
+    localStorage.setItem(LS_BACKUPS, JSON.stringify(list));
+    return true;
+  } catch (e) { return false; }
+}
 function saveState(opts) {
   opts = opts || {};
   state.updatedAt = now();
+  const json = JSON.stringify(state);
   try {
-    localStorage.setItem(LS_STATE, JSON.stringify(state));
+    localStorage.setItem(LS_STATE, json);
     const el = $('#lastSaveTag');
     if (el) el.textContent = hhmmss(now());
   } catch (e) {
-    toast('تعذر الحفظ على هذا الجهاز — مساحة التخزين ممتلئة', 'error', { duration: 7000 });
+    if (!(isQuotaError_(e) && dropOldestBackup_())) {
+      toast('تعذر الحفظ على هذا الجهاز — مساحة التخزين ممتلئة', 'error', { duration: 7000 });
+    } else {
+      try {
+        localStorage.setItem(LS_STATE, json);
+        const el2 = $('#lastSaveTag');
+        if (el2) el2.textContent = hhmmss(now());
+      } catch (e2) {
+        toast('تعذر الحفظ على هذا الجهاز — مساحة التخزين ممتلئة', 'error', { duration: 7000 });
+      }
+    }
   }
   maybeLocalBackup();
   if (!opts.noSync) {
@@ -2772,7 +2796,14 @@ function latestWeek() {
   const all = weeksSorted();
   const real = all.filter(w => !w.isDefault);
   const list = real.length ? real : all;
-  return list.length ? list[list.length - 1] : null;
+  const today = todayISO();
+  const past = list.filter(w => w.date && String(w.date) <= today);
+  if (!past.length) return null;
+  past.sort((a, b) =>
+    String(a.date).localeCompare(String(b.date)) ||
+    (a.weekNumber || 0) - (b.weekNumber || 0)
+  );
+  return past[past.length - 1];
 }
 function getNextSerial() {
   const arr = studentsSorted();
@@ -2783,11 +2814,10 @@ function studentWeeks(s) {
 }
 function pastAttendanceMap() {
   const t = now();
-  const all = weeksSorted();
-  const latest = all.length ? all[all.length - 1] : null;
+  const today = todayISO();
   const att = {};
-  all.forEach(w => {
-    if (!latest || w.id !== latest.id) att[w.id] = { s: 'absent', t: t, u: t, manual: true };
+  weeksSorted().forEach(w => {
+    if (w.date && String(w.date) < today) att[w.id] = { s: 'absent', t: t, u: t, manual: true };
   });
   return att;
 }
@@ -3265,10 +3295,15 @@ function fingerprint(s) {
   const st = (s.students || []).map(x => {
     const att = Object.keys(x.attendance || {}).sort().map(k => {
       const r = recOf(x.attendance[k]);
-      return k + ':' + (r ? r.s : '') + ':' + (r ? r.t : 0) + ':' + (r ? r.out || 0 : 0) + ':' + (r && r.missedOverride !== null && r.missedOverride !== undefined ? r.missedOverride : '');
+      return [k, r ? r.s : '', r ? r.t : 0, r ? r.out || 0 : 0,
+        r && r.missedOverride !== null && r.missedOverride !== undefined ? r.missedOverride : '',
+        r ? r.u || 0 : 0, r ? (r.manual ? 1 : 0) : 0].join(':');
     }).join(',');
     const ev = Object.keys(x.events || {}).sort().map(k => {
-      return k + ':' + (x.events[k] || []).map(e => e.type + e.t).join('.');
+      const list = (x.events[k] || []).slice().sort((a, b) =>
+        (Number(a.t) || 0) - (Number(b.t) || 0) || String(a.id || '').localeCompare(String(b.id || ''))
+      );
+      return k + ':' + list.map(e => e.type + ':' + (e.t || 0) + ':' + (e.id || '')).join('.');
     }).join(',');
     return [x.id, x.serialNumber, x.firstName, x.fatherName, x.lastName, x.deleted ? 1 : 0, att, ev].join('~');
   }).sort();

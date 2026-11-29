@@ -17,12 +17,12 @@ python tests\test_live_readonly.py
 ماذا يفحص:
 
 - **الموقع المنشور** (`index.html` و`vendor/xlsx.full.min.js`):
-  - `const VERSION = '3.4.9';`
+  - `const VERSION = '3.5.0';`
   - وجود وسم `Content-Security-Policy`
   - خلوّ الصفحة من `SCRIPT_CODE` و`ADMIN_TOKEN_HASH` و`ADMIN_PASS_HASH` وأي بصمة 64-hex
   - إصدار المكتبة المحلية `xlsx` = `0.20.3`
 - **الخادم (GET فقط):**
-  - `ping`: `ok` والبناء يبدأ بـ`3.4.9`
+  - `ping`: `ok` والبناء يبدأ بـ`3.5.0`
   - `state`: `ok` + `hasToken` + `tzOffset = 180` + وجود `lastPushId` + عدّادات الطلاب والأسابيع
   - `state&v=<v الحالي>`: `unchanged` ونفس `v`
   - `verify`: البصمة الصحيحة ترجع `true`، وبصمة 64-hex خاطئة ترجع `false`
