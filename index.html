@@ -1795,7 +1795,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
       <div class="dlg-ico gold"><i class="fa-solid fa-mosque"></i></div>
       <div>
         <h3>أهلاً بك في النسخة المطوّرة</h3>
-        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.6</p>
+        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.7</p>
       </div>
     </div>
     <div class="dlg-body">
@@ -2050,7 +2050,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
 /* ============================================================
    0. ثوابت وأدوات
    ============================================================ */
-const VERSION = '3.4.6';
+const VERSION = '3.4.7';
 const LS_STATE = 'bukhari.state.v2';
 const LS_BACKUPS = 'bukhari.backups.v2';
 const LS_CLIENT = 'bukhari.clientId';
@@ -2285,11 +2285,18 @@ function weekStats(s, w, at) {
   const periods = weekPeriods(w);
   const rec = recOf(s && s.attendance ? s.attendance[w.id] : null);
   const hasOverride = !!(rec && rec.missedOverride !== null && rec.missedOverride !== undefined);
+  // الفترات لا تُحسب إلا لسجل حاضر فعلاً — الغائب/لم يسجل/غير الموجود لا فترات له
+  if (!rec || rec.s !== 'present') {
+    return {
+      periods: [], unknown: true, missed: hasOverride ? rec.missedOverride : null, override: hasOverride,
+      presentCount: 0, total: periods.length, elapsed: 0, events: []
+    };
+  }
   if (!periods.length) {
     if (hasOverride) {
       return {
         periods: [], unknown: true, missed: rec.missedOverride, override: true,
-        presentCount: 0, total: 0, elapsed: 0, events: eventsOf(s, w.id)
+        presentCount: 0, total: 0, elapsed: 0, events: []
       };
     }
     return null;
@@ -3176,6 +3183,14 @@ function mergeStudent(l, r) {
     if (v.missedOverride !== null && v.missedOverride !== undefined) rec.missedOverride = v.missedOverride;
     attOut[k] = rec;
   });
+  // لا تُعاد أحداث أسبوع سجله الغائب/لم يسجل/غير الموجود بعد الدمج
+  const mergedEvents = mergeEvents(l.events, r.events);
+  const evOut = {};
+  Object.keys(attOut).forEach(k => {
+    const rec = attOut[k];
+    if (!rec || rec.s !== 'present') return;
+    if (mergedEvents[k] && mergedEvents[k].length) evOut[k] = mergedEvents[k];
+  });
   return {
     id: newer.id,
     serialNumber: Number(newer.serialNumber) || 1,
@@ -3184,7 +3199,7 @@ function mergeStudent(l, r) {
     lastName: newer.lastName || '',
     fullName: newer.fullName || '',
     attendance: attOut,
-    events: mergeEvents(l.events, r.events),
+    events: evOut,
     createdAt: Math.min(isFinite(l.createdAt) ? l.createdAt : Infinity, isFinite(r.createdAt) ? r.createdAt : Infinity) || newer.createdAt || now(),
     updatedAt: Math.max(l.updatedAt || 0, r.updatedAt || 0),
     deleted: !!newer.deleted
@@ -3644,14 +3659,23 @@ function setAttendance(sid, wid, st, opts) {
   const had = !!prevRec;
   if (prev === st && had && !opts.force) return;
 
+  const prevEvents = eventsOf(s, wid);
   const rec = { s: st, t: w.date === isoOf(new Date()) ? now() : 0, u: now(), manual: true };
   if (prevRec && prevRec.out) rec.out = prevRec.out;
   if (prevRec && prevRec.missedOverride !== null && prevRec.missedOverride !== undefined) rec.missedOverride = prevRec.missedOverride;
   if (st === 'present' && prevRec && prevRec.s === 'present' && prevRec.t) rec.t = prevRec.t;
   s.attendance[wid] = rec;
+  // الغياب/لم يسجل يحذف أوقات الأسبوع، والحضور اليدوي من حالة غير حاضرة يحذف أحداثاً قديمة
+  // (زر حاضر لا يُنشئ أحداث دخول/خروج — تُسجَّل من البوابة أو من نافذة تعديل الوقت)
+  if (st !== 'present' || prev !== 'present') {
+    if (s.events && s.events[wid]) {
+      delete s.events[wid];
+      if (!Object.keys(s.events).length) s.events = {};
+    }
+  }
   s.updatedAt = now();
   if (w.isDefault) { w.isDefault = false; w.updatedAt = now(); }
-  if (!opts.noUndo) pushUndo({ type: 'att', sid: sid, wid: wid, prev: prevRec, had: had });
+  if (!opts.noUndo) pushUndo({ type: 'att', sid: sid, wid: wid, prev: prevRec, had: had, prevEvents: prevEvents.length ? prevEvents : null });
 
   saveState({ noSync: !!opts.noPush });
 
@@ -3750,6 +3774,12 @@ function undoLast() {
     if (!s.attendance) s.attendance = {};
     if (!e.had) delete s.attendance[e.wid];
     else s.attendance[e.wid] = e.prev;
+    if (e.prevEvents && e.prevEvents.length) {
+      if (!s.events) s.events = {};
+      s.events[e.wid] = e.prevEvents.map(x => ({ id: x.id, type: x.type, t: x.t }));
+    } else if (s.events && s.events[e.wid]) {
+      delete s.events[e.wid];
+    }
     s.updatedAt = now();
     saveState();
     render();
@@ -3892,7 +3922,7 @@ function openInfo(sid) {
           (ws.firstIn ? 'دخول ' + esc(fmtTs(ws.firstIn.t)) : '') +
           (ws.lastOut ? ' • خروج ' + esc(fmtTs(ws.lastOut.t)) : (ws.open ? ' • داخل الآن' : '')) +
         '</div>'
-      : '';
+      : (ws && ws.override ? '<div class="hist-periods"><span class="hist-missed">تعديل يدوي — ' + esc(missedText(ws)) + '</span></div>' : '');
     const editBtn = w.locked
       ? '<button type="button" class="hist-edit locked" data-action="editAtt" data-sid="' + esc(s.id) + '" data-wid="' + esc(w.id) + '" title="الأسبوع مقفل — افتح القفل من رأس العمود"><i class="fa-solid fa-lock"></i></button>'
       : '<button type="button" class="hist-edit" data-action="editAtt" data-sid="' + esc(s.id) + '" data-wid="' + esc(w.id) + '" title="تعديل وقت الحضور"><i class="fa-solid fa-pen"></i></button>';
@@ -4509,7 +4539,7 @@ function exportCSV() {
     const cells = weeks.map(w => {
       const st = recStatus(s.attendance ? s.attendance[w.id] : null);
       const ws = weekStats(s, w);
-      if (ws && !ws.unknown) missed += ws.missed;
+      if (ws && ws.missed !== null && (ws.override || !ws.unknown)) missed += ws.missed;
       if (st === 'present') { p++; return 'حاضر'; }
       if (st === 'absent') { a++; return 'غائب'; }
       return 'لم يسجل';
@@ -4552,7 +4582,7 @@ function exportXLSX() {
     const cells = weeks.map(w => {
       const st = recStatus(s.attendance ? s.attendance[w.id] : null);
       const ws = weekStats(s, w);
-      if (ws && !ws.unknown) missedTotal += ws.missed;
+      if (ws && ws.missed !== null && (ws.override || !ws.unknown)) missedTotal += ws.missed;
       if (st === 'present') { p++; return '✓ حاضر'; }
       if (st === 'absent') { a++; return '✗ غائب'; }
       return '— لم يسجل';
@@ -4575,7 +4605,7 @@ function exportXLSX() {
     arr.forEach(s => {
       const st = recStatus(s.attendance ? s.attendance[w.id] : null);
       const wst = weekStats(s, w);
-      if (wst && !wst.unknown) missed += wst.missed;
+      if (wst && wst.missed !== null && (wst.override || !wst.unknown)) missed += wst.missed;
       if (st === 'present') pr++;
       else if (st === 'absent') ab++;
       else pe++;
@@ -4624,6 +4654,16 @@ function exportXLSX() {
       if (wst.unknown) {
         const rec = recOf(s.attendance ? s.attendance[w.id] : null);
         if (!rec) return;
+        if (rec.s !== 'present') {
+          if (rec.s !== 'absent') return;
+          dRows.push([
+            s.serialNumber, s.fullName, w.label, w.date,
+            '', '',
+            'غائب', '', 'غائب', '',
+            (rec.missedOverride !== null && rec.missedOverride !== undefined) ? rec.missedOverride : ''
+          ]);
+          return;
+        }
         dRows.push([
           s.serialNumber, s.fullName, w.label, w.date,
           rec.t ? fmtTs(rec.t) : '', rec.out ? fmtTs(rec.out) : '',
@@ -4731,7 +4771,7 @@ function printWeek() {
     const inT = ws && ws.firstIn ? fmtTs(ws.firstIn.t) : (tm ? tm.text : '—');
     const outT = ws && ws.lastOut ? fmtTs(ws.lastOut.t) : (ws && ws.open ? 'داخل الآن' : '—');
     const badges = periodBadgesHTML(ws) || '—';
-    const missed = ws && !ws.unknown ? humanDur(ws.missed * 60000) : '—';
+    const missed = ws && ws.missed !== null && (ws.override || !ws.unknown) ? humanDur(ws.missed * 60000) : '—';
     if (hasPeriods) {
       return '<tr><td>' + s.serialNumber + '</td><td class="name">' + esc(s.fullName) + '</td><td>' + cell + '</td>' +
         '<td>' + esc(inT) + '</td><td>' + esc(outT) + '</td><td class="p-badges">' + badges + '</td><td>' + esc(missed) + '</td></tr>';
