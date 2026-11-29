@@ -5,8 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0c0c0c">
 <meta name="color-scheme" content="dark">
+<!-- سياسة أمن المحتوى: المحلي فقط + Google Apps Script. لا تُضِف نطاقات خارجية أخرى. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://script.google.com https://script.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'self'; frame-ancestors 'none'">
 <script>
-  if (/[?&]gate=1(&|$)/.test(location.search)) document.documentElement.classList.add('gate-mode');
+  (function () {
+    try {
+      if (window.top !== window.self) {
+        try { window.top.location = window.self.location; }
+        catch (e) {
+          var s = document.createElement('style');
+          s.textContent = 'html,body{display:none!important}';
+          (document.head || document.documentElement).appendChild(s);
+        }
+      }
+    } catch (e) {}
+    if (/[?&]gate=1(&|$)/.test(location.search)) document.documentElement.classList.add('gate-mode');
+  })();
 </script>
 <meta name="description" content="نظام تفقد وحضور مجلس رواية صحيح البخاري — مسجد الصحابي الجليل النعمان بن بشير رضي الله عنه">
 <title>مجلس رواية صحيح البخاري | مسجد النعمان بن بشير</title>
@@ -1660,7 +1674,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
           <div>
             <label class="lbl" for="inWebhook">رابط Google Apps Script (Web App URL)</label>
             <input class="inp" id="inWebhook" type="url" dir="ltr" placeholder="https://script.google.com/macros/s/..../exec">
-            <p class="note">يُحفظ محلياً على هذا الجهاز، ويُشارَك مع بقية الأجهزة عبر الشيت نفسه.</p>
+            <p class="note" id="webhookNote">يُحفظ محلياً على هذا الجهاز فقط، ولا يمكن تغييره من الشيت. مسحه يوقف المزامنة، وتغيير رابط النشر يحتاج تحديث الكود.</p>
           </div>
           <div class="box">
             <label class="check">
@@ -1781,7 +1795,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
       <div class="dlg-ico gold"><i class="fa-solid fa-mosque"></i></div>
       <div>
         <h3>أهلاً بك في النسخة المطوّرة</h3>
-        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.1</p>
+        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.2</p>
       </div>
     </div>
     <div class="dlg-body">
@@ -2026,7 +2040,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
 /* ============================================================
    0. ثوابت وأدوات
    ============================================================ */
-const VERSION = '3.4.1';
+const VERSION = '3.4.2';
 const LS_STATE = 'bukhari.state.v2';
 const LS_BACKUPS = 'bukhari.backups.v2';
 const LS_CLIENT = 'bukhari.clientId';
@@ -2034,8 +2048,12 @@ const LS_SYNC_KEY = 'bukhari.syncKey.v1';
 const LS_ACTIVE = 'bukhari.activeWeek.v2';
 const LS_RANGE = 'bukhari.range.v3';
 const LS_LAST_EXPORT = 'bukhari.lastExport.v3';
+const LS_WEBHOOK = 'bukhari.webhookUrl.v1';
 const MAX_BACKUPS = 4;
 const DEFAULT_WEBHOOK = 'https://script.google.com/macros/s/AKfycbznlROSbs0W-jliySIEfgNovTe2BsN2U6BBSlMvmdCz9Psm0NZ7QZ9gHFIK3IVp2IIBLQ/exec';
+/* الرابط المسموح الوحيد للشبكة. عند تغيير النشر يجب تحديث هذا السطر في الكود. */
+const ALLOWED_WEBHOOKS = [DEFAULT_WEBHOOK];
+/* روابط قديمة لا تُستخدم للشبكة إطلاقاً — تُحوَّل إلى الرابط الحالي. */
 const LEGACY_WEBHOOKS = [
   'https://script.google.com/macros/s/AKfycbxttJtlJvDwoVgNgak162Vs3Ij6PD230eZJ1TjVCByIxbiKmvJj6Adsp60j3RwC75Dy/exec'
 ];
@@ -2529,13 +2547,10 @@ function migrate(raw) {
     settings: Object.assign({}, base.settings, raw.settings || {}),
     updatedAt: Number(raw.updatedAt) || now()
   };
-  out.settings.webhookUrl = typeof out.settings.webhookUrl === 'string' ? out.settings.webhookUrl : '';
+  out.settings.webhookUrl = syncUrl();
   out.settings.autoSync = out.settings.autoSync !== false;
   out.settings.interval = Math.min(120, Math.max(5, Number(out.settings.interval) || 15));
   out.settings.updatedAt = Number(out.settings.updatedAt) || 0;
-  if (LEGACY_WEBHOOKS.indexOf(out.settings.webhookUrl) !== -1) {
-    out.settings.webhookUrl = DEFAULT_WEBHOOK;
-  }
 
   (raw.weeks || []).forEach((w, i) => {
     if (!w || !w.id) return;
@@ -2715,9 +2730,29 @@ function pushUndo(entry) {
 /* ============================================================
    3. المزامنة مع Google Sheets
    ============================================================ */
-function syncUrl() { return (state.settings.webhookUrl || '').trim(); }
+/* ---------- رابط المزامنة: محلي ومقيّد بقائمة سماح ---------- */
+function getLocalWebhook() {
+  let raw = null;
+  try { raw = localStorage.getItem(LS_WEBHOOK); } catch (e) {}
+  if (raw === null) return DEFAULT_WEBHOOK;
+  if (raw === '') return '';
+  if (LEGACY_WEBHOOKS.indexOf(raw) !== -1) return DEFAULT_WEBHOOK;
+  return raw;
+}
+function setLocalWebhook(u) {
+  try { localStorage.setItem(LS_WEBHOOK, u ? String(u) : ''); } catch (e) {}
+}
+function allowedWebhook(u) {
+  return ALLOWED_WEBHOOKS.indexOf(String(u || '').trim()) !== -1;
+}
+function syncUrl() {
+  const raw = getLocalWebhook();
+  if (!raw) return '';
+  return allowedWebhook(raw) ? raw : DEFAULT_WEBHOOK;
+}
 
 function jsonpCall(url, params, timeout) {
+  if (!allowedWebhook(url)) return Promise.reject(new Error('blocked-url'));
   return new Promise((resolve, reject) => {
     const cb = '__gs_cb_' + Math.random().toString(36).slice(2);
     const el = document.createElement('script');
@@ -2760,6 +2795,9 @@ function buildPayload() {
   const weeks = weeksSorted().map(w => ({
     id: w.id, weekNumber: w.weekNumber, label: w.label, date: w.date, createdAt: w.createdAt
   }));
+  const payloadState = Object.assign({}, state, {
+    settings: Object.assign({}, state.settings, { webhookUrl: syncUrl() })
+  });
   return {
     action: 'save',
     app: 'bukhari-attendance',
@@ -2768,7 +2806,7 @@ function buildPayload() {
     adminKey: getSyncKey(),
     adminTokenHash: getAdminTokenHash(),
     updatedAt: now(),
-    state: state,
+    state: payloadState,
     weeks: weeks,
     students: students
   };
@@ -2776,7 +2814,7 @@ function buildPayload() {
 
 async function pushState(manual) {
   const url = syncUrl();
-  if (!url) { if (manual) toast('أضف رابط Google Apps Script من الإعدادات أولاً', 'warn'); return false; }
+  if (!url) { if (manual) toast('المزامنة موقوفة — الرابط غير محدد', 'warn'); return false; }
   if (!checkinMode && !savedAdminTokenOk()) {
     if (manual) toast('أدخل مفتاح الإدارة أولاً', 'warn');
     return false;
@@ -2802,7 +2840,7 @@ async function pushState(manual) {
 
 async function pullState(manual) {
   const url = syncUrl();
-  if (!url) { if (manual) toast('أضف رابط Google Apps Script من الإعدادات أولاً', 'warn'); return false; }
+  if (!url) { if (manual) toast('المزامنة موقوفة — الرابط غير محدد', 'warn'); return false; }
   if (syncSt.busy) return false;
   syncSt.busy = true;
   try {
@@ -2955,9 +2993,8 @@ function mergeStudent(l, r) {
 }
 
 function mergeSettings(l, r) {
-  const newer = (r.updatedAt || 0) > (l.updatedAt || 0) ? r : l;
   return {
-    webhookUrl: typeof newer.webhookUrl === 'string' ? newer.webhookUrl : (l.webhookUrl || ''),
+    webhookUrl: syncUrl(),
     autoSync: l.autoSync !== false,
     interval: Number(l.interval) || 15,
     updatedAt: Math.max(l.updatedAt || 0, r.updatedAt || 0)
@@ -2976,7 +3013,7 @@ function fingerprint(s) {
     return [x.id, x.serialNumber, x.firstName, x.fatherName, x.lastName, x.deleted ? 1 : 0, att, ev].join('~');
   }).sort();
   const wk = (s.weeks || []).map(x => [x.id, x.weekNumber, x.label, x.date, x.p1Start || x.startTime || '', x.p1End || '', x.p2Start || '', x.p2End || '', x.locked ? 1 : 0, x.deleted ? 1 : 0].join('~')).sort();
-  return JSON.stringify([st, wk, s.settings ? s.settings.webhookUrl : '']);
+  return JSON.stringify([st, wk]);
 }
 
 function normalizeSerials() {
@@ -4504,7 +4541,18 @@ function printStudent() {
    ============================================================ */
 function openSettings() {
   switchTab('sync');
-  $('#inWebhook').value = state.settings.webhookUrl || '';
+  const rawWebhook = getLocalWebhook();
+  $('#inWebhook').value = rawWebhook;
+  const whNote = $('#webhookNote');
+  if (whNote) {
+    if (rawWebhook && !allowedWebhook(rawWebhook)) {
+      whNote.textContent = 'هذا الرابط غير مسموح — سيُستخدم رابط النشر الحالي فقط. امسحه أو أعد رابط النشر المعتمد.';
+      whNote.style.color = 'var(--red)';
+    } else {
+      whNote.textContent = 'يُحفظ محلياً على هذا الجهاز فقط، ولا يمكن تغييره من الشيت. مسحه يوقف المزامنة، وتغيير رابط النشر يحتاج تحديث الكود.';
+      whNote.style.color = '';
+    }
+  }
   $('#autoSyncToggle').checked = state.settings.autoSync !== false;
   const keyInput = $('#inSyncKey');
   if (keyInput) keyInput.value = getSyncKey();
@@ -4538,10 +4586,11 @@ function getBackups() {
 
 function saveSettings() {
   const url = $('#inWebhook').value.trim();
-  if (url && !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(url)) {
-    toast('الرابط لا يبدو صحيحاً — انسخه من Deploy › Web app', 'warn', { duration: 6000 });
+  if (url && !allowedWebhook(url)) {
+    toast('الرابط غير مسموح — استخدم رابط النشر الحالي فقط', 'error', { duration: 6000 });
     return;
   }
+  setLocalWebhook(url);
   state.settings.webhookUrl = url;
   state.settings.autoSync = $('#autoSyncToggle').checked;
   state.settings.interval = Number($('#syncInterval').value) || 15;
@@ -5135,6 +5184,7 @@ function ckPick(sid) {
 function postPunch(type, studentId, at, eventId) {
   const url = syncUrl();
   if (!url) return;
+  if (!allowedWebhook(url)) return;
   try {
     fetch(url, {
       method: 'POST',
@@ -5334,6 +5384,7 @@ async function hashAdminToken(token) {
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 function verifyAdminToken(url, hash) {
+  if (!allowedWebhook(url)) return Promise.reject(new Error('blocked-url'));
   return jsonpCall(url, { action: 'verify', h: hash }, 15000);
 }
 

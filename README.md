@@ -6,7 +6,7 @@
 
 - **الموقع الحي:** https://masjed-alnuman.github.io/saheh-albukhari/
 - **المستودع:** https://github.com/masjed-alnuman/saheh-albukhari
-- **الإصدار:** 3.4.1
+- **الإصدار:** 3.4.2
 
 ## حالة النشر الحالية
 
@@ -16,7 +16,7 @@
   - الصلاحية: `ANYONE_ANONYMOUS` / ينفّذ باسم `USER_DEPLOYING`
 - **الشيت:** «سجل حضور مجلس صحيح البخاري»
   - ID: `1xZC_GGDVyBeoIIMVZ5-D_QOrMrDL8j45KTIOdkeYUJk`
-- الرابط القديم محفوظ في `LEGACY_WEBHOOKS` داخل `index.html` ويتم ترحيله تلقائياً على أي جهاز.
+- الرابط القديم محفوظ في `LEGACY_WEBHOOKS` داخل `index.html` للترحيل فقط، ولا يُستخدم للشبكة إطلاقاً. الرابط المسموح الوحيد هو `DEFAULT_WEBHOOK` عبر `ALLOWED_WEBHOOKS`.
 
 ---
 
@@ -40,7 +40,7 @@
 
 1. افتح المستودع على GitHub ← **Add file** ← **Upload files**.
 2. اسحب `index.html` فقط ← **Commit changes**.
-3. انتظر دقيقة، ثم افتح الموقع الحي وتحقق من ظهور «الإصدار 3.4.1» في الفوتر.
+3. انتظر دقيقة، ثم افتح الموقع الحي وتحقق من ظهور «الإصدار 3.4.2» في الفوتر.
 
 > يوجد توكن GitHub `public_repo` مستخدم سابقاً (تم إلغاؤه). لا تحفظ توكنات داخل هذا المجلد.
 
@@ -97,6 +97,15 @@ python _tools\deploy_apps_script.py # إنشاء/تحديث المشروع ون�
 - `vendor/xlsx.full.min.js` — تصدير Excel.
 
 لا يعتمد الموقع على أي CDN، ويعمل حتى لو انقطع الإنترنت (المزامنة فقط تحتاج اتصالاً).
+
+## رابط المزامنة وسياسة الأمان (CSP)
+
+- **رابط Web App محلي فقط:** يُخزَّن في `localStorage` بالمفتاح `bukhari.webhookUrl.v1`، وهو المصدر الوحيد للحقيقة.
+- **لا يمكن للحالة المزامَنة تغييره:** عند السحب تُتجاهل `settings.webhookUrl` القادمة من الشيت تماماً، ويُستخدم الرابط المحلي.
+- **قائمة سماح في الكود:** `ALLOWED_WEBHOOKS` في `index.html` تقبل رابط النشر الحالي فقط. أي رابط آخر يُرفض في الإعدادات، و`jsonpCall` يرفض تحميله قبل إنشاء `<script>`.
+- **تغيير النشر يتطلب تحديث الكود:** عند نشر Web App جديد يجب تعديل `DEFAULT_WEBHOOK` و`ALLOWED_WEBHOOKS` في `index.html` ورفع الموقع.
+- **مسح الرابط يوقف المزامنة** على هذا الجهاز، مع بقاء البيانات محفوظة محلياً.
+- **CSP:** وسم `Content-Security-Policy` في `<head>` يسمح فقط بالموارد المحلية و`script.google.com` / `script.googleusercontent.com`، ويمنع الأطر (`frame-ancestors` عبر meta مع framebuster)، ويمنع `object-src`/`base-uri` الخارجية.
 
 ## مفتاح الإدارة (سري)
 
