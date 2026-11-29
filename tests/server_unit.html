@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اختبار وحدات الخادم — مجلس رواية صحيح البخاري</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    margin: 0 auto;
+    max-width: 980px;
+    padding: 28px 20px 60px;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    line-height: 1.7;
+    background: #f7f7f5;
+    color: #1c1c1a;
+  }
+  h1 { font-size: 1.35rem; margin: 0 0 6px; }
+  p { margin: 6px 0; }
+  .muted { color: #666; font-size: .92rem; }
+  #status { margin: 14px 0; padding: 10px 12px; border-radius: 8px; background: #eef2f7; border: 1px solid #d6dee8; }
+  #status.fail { background: #fdecec; border-color: #f0c0c0; color: #8a1f1f; }
+  #status.pass { background: #eaf6ec; border-color: #bfe0c5; color: #1d5c2a; }
+  ul#results { list-style: none; padding: 0; margin: 16px 0; }
+  ul#results li { padding: 7px 10px; border-radius: 6px; margin-bottom: 6px; border: 1px solid transparent; font-size: .95rem; }
+  ul#results li.pass { background: #edf7ef; border-color: #cbe6d1; color: #1d5c2a; }
+  ul#results li.fail { background: #fdeeee; border-color: #f2c9c9; color: #8a1f1f; }
+  #summary { font-weight: 700; font-size: 1.05rem; padding: 10px 12px; border-radius: 8px; background: #f0f0ee; }
+  #summary.pass { background: #e3f3e7; color: #1d5c2a; }
+  #summary.fail { background: #fbe3e3; color: #8a1f1f; }
+  code { font-family: Consolas, "Courier New", monospace; direction: ltr; unicode-bidi: embed; }
+  .box { border: 1px dashed #c8c8c2; border-radius: 8px; padding: 10px 14px; margin: 18px 0; font-size: .9rem; color: #555; }
+</style>
+</head>
+<body>
+<h1>اختبار وحدات الخادم (محلي)</h1>
+<p class="muted">يقرأ <code>apps-script-Bukhari.gs</code> من القرص، يحيد بصمة المفتاح قبل التقييم، ويقيّم الدوال النقية فقط.</p>
+<p id="status">جارٍ تحميل <code>../apps-script-Bukhari.gs</code> …</p>
+<ul id="results"></ul>
+<p id="summary">لم يكتمل بعد.</p>
+<div class="box">
+  <strong>آمن:</strong> لا اتصال شبكي سوى جلب <code>.gs</code> المحلي، ولا كتابة على الإنتاج.<br>
+  <strong>بلا محاكاة:</strong> لا حاجة لـ<code>SpreadsheetApp</code>/<code>PropertiesService</code>/<code>ScriptApp</code> لأن الكود لا ينفّذ شيئاً عند التحميل، والدوال المختبَرة نقية.<br>
+  <strong>ملف .gs:</strong> مستبعد من git؛ إن ظهر 404 فضع الملف في جذر المستودع وافتح الصفحة عبر <code>python -m http.server 8765</code> لا عبر <code>file://</code>.
+</div>
+<script>
+(function () {
+  'use strict';
+
+  var list = document.getElementById('results');
+  var statusEl = document.getElementById('status');
+  var summary = document.getElementById('summary');
+  var passed = 0;
+  var failed = 0;
+  var started = false;
+
+  function show(okFlag, name, detail) {
+    var li = document.createElement('li');
+    li.className = okFlag ? 'pass' : 'fail';
+    li.textContent = (okFlag ? 'PASS' : 'FAIL') + ' — ' + name + (detail ? ' — ' + detail : '');
+    list.appendChild(li);
+    if (okFlag) { passed += 1; } else { failed += 1; }
+  }
+
+  function assert(name, fn) {
+    try {
+      var detail = fn();
+      show(true, name, detail || '');
+    } catch (err) {
+      show(false, name, (err && err.message) ? err.message : String(err));
+    }
+  }
+
+  function eq(actual, expected, label) {
+    if (actual !== expected) {
+      throw new Error((label || 'قيمة') + ': المتوقع ' + String(expected) + ' والفعلي ' + String(actual));
+    }
+  }
+
+  function finish() {
+    summary.textContent = 'النتيجة: ' + passed + ' ناجح، ' + failed + ' فاشل';
+    summary.className = failed ? 'fail' : 'pass';
+    statusEl.className = failed ? 'fail' : 'pass';
+    statusEl.textContent = failed
+      ? 'اكتمل الاختبار مع فشل — راجع البنود الحمراء.'
+      : 'اكتمل الاختبار: كل الفحوص ناجحة.';
+  }
+
+  function fatal(message) {
+    statusEl.className = 'fail';
+    statusEl.textContent = message;
+    summary.textContent = 'لم يُشغَّل أي فحص.';
+  }
+
+  /* ---------- بيانات الاختبار (بلا أي بيانات إنتاج) ---------- */
+  var DATE = '2026-11-26';
+  var W1 = {
+    id: 'w1', date: DATE, weekNumber: 1, label: 'الأسبوع التجريبي ١', isDefault: false, deleted: false,
+    p1Start: '20:00', p1End: '21:00', p2Start: '21:15', p2End: '22:15',
+    createdAt: 1000, updatedAt: 1000
+  };
+  var W2 = {
+    id: 'w2', date: '2026-12-03', weekNumber: 2, label: 'الأسبوع التجريبي ٢', isDefault: false, deleted: false,
+    p1Start: '20:00', p1End: '21:00', p2Start: '21:15', p2End: '22:15',
+    createdAt: 2000, updatedAt: 2000
+  };
+
+  var IN1 = Date.UTC(2026, 10, 26, 17, 10);   /* 20:10 بتوقيت المسجد */
+  var OUT1 = Date.UTC(2026, 10, 26, 18, 5);   /* 21:05 */
+  var IN2 = Date.UTC(2026, 10, 26, 18, 20);   /* 21:20 */
+  var OUT2 = Date.UTC(2026, 10, 26, 19, 5);   /* 22:05 */
+  var AT = Date.UTC(2026, 10, 26, 19, 30);    /* 22:30 */
+
+  var EVENTS_W1 = [
+    { id: 'e-in1', type: 'in', t: IN1 },
+    { id: 'e-out1', type: 'out', t: OUT1 },
+    { id: 'e-in2', type: 'in', t: IN2 },
+    { id: 'e-out2', type: 'out', t: OUT2 }
+  ];
+
+  var ST_PRESENT = {
+    id: 's1', serialNumber: 1, firstName: 'طالب', fullName: 'طالب تجريبي',
+    createdAt: 1000, updatedAt: 1000, deleted: false,
+    attendance: { w1: { s: 'present', t: IN1, u: 10 } },
+    events: { w1: EVENTS_W1 }
+  };
+
+  var LEFT = {
+    id: 's1', serialNumber: 1, firstName: 'طالب', fullName: 'طالب تجريبي',
+    createdAt: 1000, updatedAt: 1000, deleted: false,
+    attendance: {
+      w1: { s: 'present', t: 100, u: 1 },
+      w2: { s: 'absent', t: 0 },
+      w4: { s: 'absent', t: 0 }
+    },
+    events: {
+      w1: [{ id: 'a1', type: 'in', t: 100 }],
+      w2: [{ id: 'a2', type: 'in', t: 200 }],
+      w4: [{ id: 'a4', type: 'in', t: 500 }]
+    }
+  };
+
+  var RIGHT = {
+    id: 's1', serialNumber: 1, firstName: 'طالب', fullName: 'طالب تجريبي',
+    createdAt: 900, updatedAt: 2000, deleted: true,
+    attendance: {
+      w2: { s: 'present', t: 300, u: 2 },
+      w3: { s: 'pending', t: 0, u: 0 }
+    },
+    events: {
+      w2: [{ id: 'b2', type: 'out', t: 320 }],
+      w3: [{ id: 'b3', type: 'in', t: 400 }]
+    }
+  };
+
+  var NEW_STUDENT = {
+    id: 's9', serialNumber: 9, firstName: 'جديد', fullName: 'طالب جديد',
+    createdAt: 3000, updatedAt: 3000, deleted: false,
+    attendance: {}, events: {}
+  };
+
+  /* ---------- التشغيل ---------- */
+  function run(src) {
+    started = true;
+
+    var hasAssign = /var\s+ADMIN_TOKEN_HASH\s*=\s*'[^']*'\s*;/.test(src);
+    var clean = src.replace(/var\s+ADMIN_TOKEN_HASH\s*=\s*'[^']*'\s*;/, "var ADMIN_TOKEN_HASH = '';");
+    var noHashLeft = !/[0-9a-fA-F]{64}/.test(clean);
+
+    assert('تحييد ADMIN_TOKEN_HASH قبل التقييم', function () {
+      if (!hasAssign) throw new Error('لم أجد تعريف ADMIN_TOKEN_HASH في الكود — أُوقف التقييم');
+      if (clean === src) throw new Error('لم يتغيّر الكود بعد التحييد — أُوقف التقييم');
+      return 'استُبدلت القيمة بسلسلة فارغة';
+    });
+
+    assert('لا بصمة 64-hex في الكود المُقيَّم', function () {
+      if (!noHashLeft) throw new Error('بقيت بصمة 64-hex — أُوقف التقييم');
+      return '';
+    });
+
+    if (!hasAssign || !noHashLeft) {
+      finish();
+      return;
+    }
+
+    var api;
+    try {
+      var names = ['tsOf_', 'periodsOf_', 'weekStats_', 'periodStats_', 'mergeEvents_',
+        'mergeStudent_', 'mergeStates_', 'tokenOk_', 'recOf_'];
+      var body = clean + '\nreturn {' + names.map(function (n) {
+        return n + ': ' + n;
+      }).join(',') + '};';
+      api = new Function(body)();
+    } catch (err) {
+      show(false, 'تقييم دوال الخادم', (err && err.message) ? err.message : String(err));
+      finish();
+      return;
+    }
+    show(true, 'تقييم دوال الخادم', 'دون أي محاكاة');
+
+    assert('tsOf_: 21:00 بتوقيت المسجد = 18:00 UTC', function () {
+      eq(api.tsOf_(DATE, '21:00'), Date.UTC(2026, 10, 26, 18, 0), 'tsOf_');
+      eq(Date.UTC(2026, 10, 26, 21, 0) - api.tsOf_(DATE, '21:00'), 180 * 60000, 'إزاحة 180 دقيقة');
+      eq(api.tsOf_(DATE, '') , 0, 'وقت فارغ');
+      eq(api.tsOf_('', '21:00'), 0, 'تاريخ فارغ');
+      eq(api.tsOf_(DATE, '25:00'), 0, 'ساعة غير صحيحة');
+      return '';
+    });
+
+    assert('periodsOf_: فترتان من أوقات الأسبوع', function () {
+      var ps = api.periodsOf_(W1);
+      eq(ps.length, 2, 'عدد الفترات');
+      eq(ps[0].key, 'p1', 'مفتاح ف1');
+      eq(ps[1].key, 'p2', 'مفتاح ف2');
+      eq(ps[0].start, Date.UTC(2026, 10, 26, 17, 0), 'بداية ف1');
+      eq(ps[0].end, Date.UTC(2026, 10, 26, 18, 0), 'نهاية ف1');
+      eq(ps[1].start, Date.UTC(2026, 10, 26, 18, 15), 'بداية ف2');
+      eq(ps[1].end, Date.UTC(2026, 10, 26, 19, 15), 'نهاية ف2');
+      eq(api.periodsOf_({ date: DATE }).length, 0, 'أسبوع بلا أوقات');
+      eq(api.periodsOf_(null).length, 0, 'بلا أسبوع');
+      return '2 فترة';
+    });
+
+    assert('weekStats_: الحاضر تُحسب فتراته', function () {
+      var ws = api.weekStats_(ST_PRESENT, W1, AT);
+      if (!ws) throw new Error('عاد null للطالب الحاضر');
+      eq(ws.periods.length, 2, 'عدد فترات الحاضر');
+      eq(ws.periods[0].present, true, 'ف1 حاضر');
+      eq(ws.periods[1].present, true, 'ف2 حاضر');
+      eq(ws.periods[0].late, 10, 'تأخر ف1');
+      eq(ws.periods[0].missed, 10, 'فائت ف1');
+      eq(ws.periods[1].late, 5, 'تأخر ف2');
+      eq(ws.missed, 25, 'مجموع الفائت');
+      eq(ws.firstIn.id, 'e-in1', 'أول دخول');
+      eq(ws.lastOut.id, 'e-out2', 'آخر خروج');
+      eq(ws.open, null, 'لا دخول مفتوح');
+      return 'فائت 25 د';
+    });
+
+    assert('weekStats_: الغائب/المنتظر يُتجاهل وتُهمَل أحداثه القديمة', function () {
+      var absent = { id: 's2', attendance: { w1: { s: 'absent', t: 0 } }, events: { w1: EVENTS_W1 } };
+      eq(api.weekStats_(absent, W1, AT), null, 'الغائب');
+      var pending = { id: 's3', attendance: { w1: { s: 'pending', t: 0 } }, events: { w1: EVENTS_W1 } };
+      eq(api.weekStats_(pending, W1, AT), null, 'لم يسجل');
+      var none = { id: 's4', attendance: {}, events: { w1: EVENTS_W1 } };
+      eq(api.weekStats_(none, W1, AT), null, 'غير موجود في الأسبوع');
+      return '3 حالات';
+    });
+
+    assert('mergeEvents_: اتحاد بلا تكرار ومرتّب زمنياً', function () {
+      var out = api.mergeEvents_(
+        { w1: [{ id: 'x', type: 'in', t: 200 }, { id: 'y', type: 'out', t: 300 }] },
+        { w1: [{ id: 'x', type: 'in', t: 200 }, { id: 'z', type: 'in', t: 100 }, { id: 'bad', type: 'other', t: 150 }] }
+      );
+      eq(out.w1.length, 3, 'عدد الأحداث');
+      eq(out.w1[0].id, 'z', 'الأقدم أولاً');
+      eq(out.w1[1].id, 'x', 'بلا تكرار');
+      eq(out.w1[2].id, 'y', 'الأحدث آخراً');
+      return '';
+    });
+
+    assert('mergeStudent_: اتحاد السجلات وحسم u ونشر deleted', function () {
+      var m = api.mergeStudent_(LEFT, RIGHT);
+      eq(Object.keys(m.attendance).sort().join(','), 'w1,w2,w3,w4', 'اتحاد أسابيع الحضور');
+      eq(m.attendance.w2.s, 'present', 'u الأعلى يفوز في w2');
+      eq(m.attendance.w1.s, 'present', 'w1 محفوظ');
+      eq(m.attendance.w4.s, 'absent', 'w4 غائب');
+      eq(m.deleted, true, 'deleted من الأحدث');
+      eq(m.updatedAt, 2000, 'أحدث updatedAt');
+      eq(m.createdAt, 900, 'أقدم createdAt');
+      return '';
+    });
+
+    assert('mergeStudent_: أحداث غير الحاضر مُسقطة', function () {
+      var m = api.mergeStudent_(LEFT, RIGHT);
+      eq(m.events.w1.length, 1, 'أحداث الحاضر w1 محفوظة');
+      eq(m.events.w2.length, 2, 'أحداث w2 مدموجة');
+      eq(m.events.w3, undefined, 'أحداث المنتظر w3 مُسقطة');
+      eq(m.events.w4, undefined, 'أحداث الغائب w4 مُسقطة');
+      return '';
+    });
+
+    assert('mergeStates_: اتحاد الطلاب والأسابيع + lastPushId + tzOffset', function () {
+      var current = {
+        updatedAt: 1000, clientId: 'client-a', settings: { autoSync: true },
+        students: [LEFT], weeks: [W1], lastPushId: 'old-push'
+      };
+      var incoming = { updatedAt: 1500, students: [RIGHT, NEW_STUDENT], weeks: [W2] };
+      var s = api.mergeStates_(current, incoming, 'push-1', '1000');
+      eq(s.students.length, 2, 'اتحاد الطلاب');
+      eq(s.weeks.length, 2, 'اتحاد الأسابيع');
+      eq(s.lastPushId, 'push-1', 'lastPushId');
+      eq(s.tzOffset, 180, 'tzOffset');
+      eq(s.clientId, 'client-a', 'clientId محفوظ');
+      eq(s.v, 4, 'v');
+      eq(s.students[0].deleted, true, 'deleted عبر الدمج');
+      if (!(s.updatedAt >= 1500)) throw new Error('updatedAt لم يُحدَّث');
+      if (!(s.lastPushAt > 0)) throw new Error('lastPushAt مفقود');
+      return '2 طالب، 2 أسبوع';
+    });
+
+    assert('mergeStates_: حالة أولى تحفظ lastPushId و tzOffset', function () {
+      var s = api.mergeStates_(null, { students: [], weeks: [], updatedAt: 5 }, 'push-9', '');
+      eq(s.lastPushId, 'push-9', 'lastPushId');
+      eq(s.tzOffset, 180, 'tzOffset');
+      eq(s.v, 4, 'v');
+      if (!(s.updatedAt >= 5)) throw new Error('updatedAt غير صالح');
+      return '';
+    });
+
+    assert('tokenOk_: البصمة الفارغة مرفوضة بعد التحييد', function () {
+      eq(api.tokenOk_(''), false, 'فارغة');
+      eq(api.tokenOk_('0'.repeat(64)), false, 'بصمة غير مطابقة');
+      return 'لا مفتاح في الصفحة';
+    });
+
+    finish();
+  }
+
+  fetch('../apps-script-Bukhari.gs', { cache: 'no-store' })
+    .then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.text();
+    })
+    .then(run)
+    .catch(function (err) {
+      var msg = (err && err.message) ? err.message : String(err);
+      if (started) {
+        fatal('خطأ غير متوقع بعد بدء التقييم: ' + msg);
+      } else {
+        fatal('تعذر تحميل ../apps-script-Bukhari.gs (' + msg + '). ' +
+          'الملف مستبعد من git (gitignored)، فيجب أن يكون موجوداً محلياً في جذر المستودع، ' +
+          'وأن تُفتح الصفحة عبر خادم محلي مثل python -m http.server 8765 وليس عبر file://.');
+      }
+    });
+})();
+</script>
+</body>
+</html>

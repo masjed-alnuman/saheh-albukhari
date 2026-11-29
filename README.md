@@ -206,6 +206,21 @@ python _tools\deploy_apps_script.py # إنشاء/تحديث المشروع ون�
 
 ---
 
+## الاختبارات
+
+اختبارات آلية آمنة في `tests/` — قراءة فقط، بلا أسرار، ولا تكتب أي بيانات إنتاج:
+
+```powershell
+# فحص حي للقراءة فقط: النسخة المنشورة 3.4.9 + الخادم (ping/state/verify) دون أي حفظ
+python tests\test_live_readonly.py
+
+# اختبار وحدات الخادم في المتصفح (يتطلب apps-script-Bukhari.gs محلياً)
+python -m http.server 8765
+# ثم افتح: http://127.0.0.1:8765/tests/server_unit.html
+```
+
+التفاصيل في `tests/README.md`.
+
 ## أوامر مفيدة
 
 ```powershell
