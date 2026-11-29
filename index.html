@@ -595,7 +595,7 @@ pre.code{
 .lock-logo{width:64px;height:64px;border-radius:50%;background:#fff;object-fit:contain;border:2px solid var(--gold);padding:2px;margin:0 auto 10px}
 .lock-card h2{font-size:18px;color:#fff;margin:0 0 4px}
 .lock-sub{font-size:12px;color:var(--muted);margin:0 0 14px}
-.lock-pin{text-align:center;font-size:24px;font-weight:900;letter-spacing:9px;padding:10px 12px}
+.lock-pin{text-align:center;font-size:17px;font-weight:700;letter-spacing:.02em;padding:10px 12px}
 .lock-error{font-size:11.5px;font-weight:800;color:#fca5a5;min-height:17px;margin:8px 0 0}
 .lock-card.shake{animation:shake .35s}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
@@ -1073,14 +1073,14 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
 <div id="lockScreen" class="lock-screen hidden" role="dialog" aria-modal="true" aria-label="قفل الموقع">
   <div class="lock-card">
     <img src="logo.jpg" alt="" class="lock-logo" onerror="this.style.display='none'">
-    <h2>الموقع مقفل</h2>
-    <p class="lock-sub">أدخل كلمة سر الموقع للمتابعة</p>
-    <input id="lockPin" class="inp lock-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••" aria-label="كلمة سر الموقع">
+    <h2>لوحة الإدارة مقفلة</h2>
+    <p class="lock-sub">أدخل مفتاح الإدارة للمتابعة</p>
+    <input id="lockPin" class="inp lock-pin" type="password" autocomplete="off" dir="ltr" placeholder="مفتاح الإدارة" aria-label="مفتاح الإدارة">
     <button class="btn btn-primary btn-block" data-action="unlock" style="margin-top:10px">
       <i class="fa-solid fa-lock-open"></i>دخول
     </button>
     <p id="lockError" class="lock-error"></p>
-    <p class="note" style="margin-top:10px">كلمة السر عامة على كل الأجهزة، ولا تُطلب في صفحة تسجيل الحضور QR.</p>
+    <p class="note" style="margin-top:10px">مفتاح الإدارة طويل ويُدار من المطوّر، ولا يُطلب في صفحة تسجيل الحضور QR.</p>
   </div>
 </div>
 
@@ -1586,8 +1586,8 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
     <form id="weekLockForm">
       <div class="dlg-body">
         <div id="lockWeekPassBox" class="hidden">
-          <label class="lbl" for="weekLockPass">كلمة سر الموقع</label>
-          <input class="inp" id="weekLockPass" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">
+          <label class="lbl" for="weekLockPass">أدخل مفتاح الإدارة</label>
+          <input class="inp" id="weekLockPass" type="password" autocomplete="off" dir="ltr" placeholder="مفتاح الإدارة">
           <p id="lockWeekError" class="lock-error"></p>
         </div>
         <p class="note" id="lockWeekNote" style="margin:0"></p>
@@ -1641,7 +1641,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
       <div class="dlg-ico"><i class="fa-solid fa-gear"></i></div>
       <div>
         <h3>الإعدادات والمزامنة</h3>
-        <p>النسخ الاحتياطي، Google Sheets، وكود المزامنة</p>
+        <p>النسخ الاحتياطي، Google Sheets، ومفتاح الإدارة</p>
       </div>
       <button class="dlg-close" data-action="closeModal" data-modal="modalSettings"><i class="fa-solid fa-xmark"></i></button>
     </div>
@@ -1717,47 +1717,31 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
           <div class="box">
             <div class="box-title"><i class="fa-solid fa-cloud-arrow-up"></i>نسخة أسبوعية تلقائية (Google Drive)</div>
             <p class="note" style="margin-top:0">كل خميس 11 مساءً تُحفظ نسخة JSON في مجلد «نسخ احتياطي - مجلس البخاري» على Drive، ويُحتفظ بآخر 12 نسخة، مع سجل في الشيت.</p>
-            <a id="backupAuthLink" class="btn btn-gold btn-sm" href="#" target="_blank" rel="noopener"><i class="fa-solid fa-key"></i>تفعيل/فحص النسخة الأسبوعية</a>
-            <p class="note" style="margin-top:6px">أول مرة فقط: افتح الرابط ووافق على الصلاحيات (Drive + Triggers).</p>
+            <p class="note" style="margin:6px 0 0">تعمل النسخة الأسبوعية تلقائياً بعد تفعيل صلاحيات Drive من حساب المطوّر. لا تحتاج أي إجراء من هذا الجهاز.</p>
           </div>
         </div>
       </div>
 
       <!-- كود Script -->
       <div class="tab-pane" id="tab-script">
-        <div class="box" style="margin-bottom:12px">
-          <div class="box-title"><i class="fa-solid fa-circle-check" style="color:#34d399"></i>المزامنة منصّبة ومربوطة مسبقاً</div>
-          <p class="note" style="margin-top:0;color:#d7e7e0">
-            مشروع <strong>«مزامنة حضور مجلس البخاري»</strong> منشور ومربوط بالموقع. لا تحتاج أي خطوة.
-            الكود بالأسفل نسخة احتياطية للرجوع إليها إذا احتجت إعادة النشر.
-          </p>
+        <div class="box">
+          <div class="box-title"><i class="fa-solid fa-code"></i>كود Google محمي</div>
+          <p class="note" style="margin:0">كود Apps Script يُدار من المطوّر ويُنشر مباشرة على الخادم، ولا يُعرض داخل الموقع حفاظاً على مفاتيح الحماية. لا حاجة لنسخه أو لصقه يدوياً بعد الآن.</p>
         </div>
-        <ol class="steps">
-          <li>افتح ملف <strong>Google Sheets</strong> الخاص بالحضور ← قائمة <strong>Extensions</strong> ← <strong>Apps Script</strong>.</li>
-          <li>امسح الكود القديم بالكامل، والصق الكود الجديد بالأسفل، ثم <strong>احفظ</strong>.</li>
-          <li><strong>Deploy</strong> ← <strong>Manage deployments</strong> ← تعديل (قلم) ← <strong>Version: New version</strong> ← <strong>Deploy</strong>.</li>
-          <li>تأكد أن <em>Who has access</em> = <strong>Anyone</strong>، ثم انسخ رابط الـ <strong>Web app</strong> والصقه في تبويب المزامنة.</li>
-        </ol>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 6px">
-          <span style="font-size:11px;font-weight:800;color:var(--em-2)">كود Apps Script الجديد</span>
-          <button class="btn btn-gold btn-sm" data-action="copyScript"><i class="fa-regular fa-copy"></i>نسخ الكود</button>
-        </div>
-        <p class="note" style="margin:0 0 6px">هذا الكود يضيف: قراءة الحالة من الشيت، ورقة «أوقات التسجيل»، ونسخة احتياطية داخل الشيت تُستخدم تلقائياً إذا تلفت الحالة الأساسية.</p>
-        <pre class="code" id="scriptCode"></pre>
       </div>
 
       <!-- الحماية -->
       <div class="tab-pane" id="tab-security">
         <div class="box" style="margin-bottom:10px">
-          <div class="box-title"><i class="fa-solid fa-lock"></i>كلمة سر الموقع</div>
-          <p class="note" style="margin-top:0">كلمة سر عامة تُطلب على أي جهاز جديد قبل فتح لوحة الإدارة. صفحة تسجيل الحضور QR <b>لا تتأثر</b>.</p>
-          <div class="badge-line" style="margin-bottom:8px"><i class="fa-solid fa-lock" style="color:#34d399"></i> كلمة السر مفعّلة على كل الأجهزة</div>
+          <div class="box-title"><i class="fa-solid fa-lock"></i>مفتاح الإدارة</div>
+          <p class="note" style="margin-top:0">مفتاح طويل وسري يُطلب على أي جهاز جديد قبل فتح لوحة الإدارة. صفحة تسجيل الحضور QR <b>لا تتأثر</b>.</p>
+          <div class="badge-line" style="margin-bottom:8px"><i class="fa-solid fa-lock" style="color:#34d399"></i> مفتاح الإدارة مفعّل على كل الأجهزة</div>
           <button class="btn btn-ghost btn-sm" data-action="lockNow"><i class="fa-solid fa-lock"></i>اقفل الآن</button>
-          <p class="note" style="margin:8px 0 0">لتغيير كلمة السر، تواصل مع المطوّر.</p>
+          <p class="note" style="margin:8px 0 0">لتدوير المفتاح أو تغييره، تواصل مع المطوّر — يُحدَّث على الخادم فقط.</p>
         </div>
         <div class="box">
           <div class="box-title"><i class="fa-solid fa-circle-info"></i>ملاحظة</div>
-          <p class="note" style="margin:0">كلمة السر تحمي الواجهة من العبث العابر، والحفظ في الشيت لا يقبل تعديلاً بدونها. البيانات نفسها محمية بحساب Google والنسخ الاحتياطية.</p>
+          <p class="note" style="margin:0">مفتاح الإدارة يحمي الواجهة من العبث العابر، والحفظ في الشيت لا يقبل تعديلاً بدونه. البيانات نفسها محمية بحساب Google والنسخ الاحتياطية.</p>
         </div>
       </div>
 
@@ -2733,7 +2717,7 @@ function pushUndo(entry) {
    ============================================================ */
 function syncUrl() { return (state.settings.webhookUrl || '').trim(); }
 
-function jsonpGet(url, timeout) {
+function jsonpCall(url, params, timeout) {
   return new Promise((resolve, reject) => {
     const cb = '__gs_cb_' + Math.random().toString(36).slice(2);
     const el = document.createElement('script');
@@ -2750,10 +2734,17 @@ function jsonpGet(url, timeout) {
     el.onerror = function () {
       if (done) return; done = true; cleanup(); reject(new Error('network'));
     };
-    el.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'action=state&callback=' + cb +
-      '&v=' + encodeURIComponent(syncSt.remoteV || '') + '&_=' + now();
+    const q = new URLSearchParams();
+    Object.keys(params || {}).forEach(k => q.set(k, params[k] == null ? '' : params[k]));
+    q.set('callback', cb);
+    q.set('_', now());
+    el.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + q.toString();
     document.head.appendChild(el);
   });
+}
+
+function jsonpGet(url, timeout) {
+  return jsonpCall(url, { action: 'state', v: syncSt.remoteV || '' }, timeout);
 }
 
 function buildPayload() {
@@ -2775,7 +2766,7 @@ function buildPayload() {
     version: VERSION,
     clientId: state.clientId,
     adminKey: getSyncKey(),
-    adminPass: getAdminPass(),
+    adminTokenHash: getAdminTokenHash(),
     updatedAt: now(),
     state: state,
     weeks: weeks,
@@ -2786,8 +2777,8 @@ function buildPayload() {
 async function pushState(manual) {
   const url = syncUrl();
   if (!url) { if (manual) toast('أضف رابط Google Apps Script من الإعدادات أولاً', 'warn'); return false; }
-  if (!checkinMode && !getAdminPass()) {
-    if (manual) toast('أدخل كلمة سر الموقع أولاً', 'warn');
+  if (!checkinMode && !savedAdminTokenOk()) {
+    if (manual) toast('أدخل مفتاح الإدارة أولاً', 'warn');
     return false;
   }
   try {
@@ -2850,7 +2841,7 @@ async function pullState(manual) {
     syncSt.readOk = false;
     syncSt.lastErr = e && e.message ? e.message : 'pull-failed';
     renderSyncUI();
-    if (manual) toast('تعذرت القراءة من Google Sheets — غالباً كود Apps Script قديم، حدّثه من تبويب «كود Google»', 'error', { duration: 7000 });
+    if (manual) toast('تعذرت القراءة من Google Sheets — غالباً نسخة الخادم قديمة، تواصل مع المطوّر لتحديثها', 'error', { duration: 7000 });
     return false;
   } finally {
     syncSt.busy = false;
@@ -3264,13 +3255,13 @@ function renderTable() {
         ? fmtTime12(ps[0].startTime) + ' – ' + fmtTime12(ps[0].endTime)
         : w.startTime ? fmtTime12(w.startTime) : 'وقت البدء';
     const timeTitle = w.locked
-      ? 'الأسبوع مقفل — افتح القفل بكلمة السر لتعديل الأوقات'
+      ? 'الأسبوع مقفل — افتح القفل بمفتاح الإدارة لتعديل الأوقات'
       : ps.length
         ? ps.map(p => p.label + ' ' + fmtTime12(p.startTime) + ' – ' + fmtTime12(p.endTime)).join(' | ') + ' — اضغط للتعديل'
         : (hasTime ? 'بدء الدرس ' + esc(fmtTime12(w.startTime)) + ' — اضغط للتعديل' : 'لم يُحدد وقت البدء — اضغط للتحديد');
     h += '<th class="week-col' + act + lck + '" data-action="setWeek" data-week="' + esc(w.id) + '" title="اختيار هذا الخميس">' +
       '<div class="wl"><span>' + esc(w.label) + '</span>' +
-      '<span class="wk-lock' + (w.locked ? ' on' : '') + '" data-action="toggleWeekLock" data-week="' + esc(w.id) + '" title="' + (w.locked ? 'الأسبوع مقفل — اضغط لفتح القفل بكلمة السر' : 'قفل الأسبوع بعد اكتمال التسجيل') + '"><i class="fa-solid ' + (w.locked ? 'fa-lock' : 'fa-lock-open') + '"></i></span>' +
+      '<span class="wk-lock' + (w.locked ? ' on' : '') + '" data-action="toggleWeekLock" data-week="' + esc(w.id) + '" title="' + (w.locked ? 'الأسبوع مقفل — اضغط لفتح القفل بمفتاح الإدارة' : 'قفل الأسبوع بعد اكتمال التسجيل') + '"><i class="fa-solid ' + (w.locked ? 'fa-lock' : 'fa-lock-open') + '"></i></span>' +
       '<span class="wk-del" data-action="deleteWeek" data-week="' + esc(w.id) + '" title="حذف هذا الأسبوع"><i class="fa-solid fa-trash"></i></span>' +
       '</div><div class="wd">' + esc(w.date || '') + (w.locked ? '<span class="wk-lock-tag">مقفل</span>' : '') + '</div>' +
       '<div class="wt' + (hasTime ? '' : ' missing') + '" data-action="editWeekTime" data-week="' + esc(w.id) + '" title="' + timeTitle + '">' +
@@ -3390,7 +3381,7 @@ function renderCards() {
    ============================================================ */
 function weekLockedMsg(w) {
   const nm = w && w.label ? w.label : 'هذا الأسبوع';
-  toast(nm + ' مقفل — افتح القفل بكلمة السر من رأس العمود', 'warn', { duration: 5500 });
+  toast(nm + ' مقفل — افتح القفل بمفتاح الإدارة من رأس العمود', 'warn', { duration: 5500 });
 }
 function setAttendance(sid, wid, st, opts) {
   opts = opts || {};
@@ -3896,8 +3887,8 @@ function openWeekLock(wid) {
   $('#lockWeekError').textContent = '';
   $('#weekLockBtn').innerHTML = '<i class="fa-solid ' + (isUnlock ? 'fa-lock-open' : 'fa-lock') + '"></i>' + (isUnlock ? 'فتح القفل' : 'قفل الأسبوع');
   $('#lockWeekNote').textContent = isUnlock
-    ? 'أدخل كلمة سر الموقع لفك القفل والسماح بتعديل الحضور والأوقات.'
-    : 'بعد القفل لا يمكن تعديل حضور هذا الأسبوع أو أوقاته أو حذفه إلا بعد فك القفل بكلمة السر.';
+    ? 'أدخل مفتاح الإدارة لفك القفل والسماح بتعديل الحضور والأوقات.'
+    : 'بعد القفل لا يمكن تعديل حضور هذا الأسبوع أو أوقاته أو حذفه إلا بعد فك القفل بمفتاح الإدارة.';
   openModal('modalWeekLock');
   if (isUnlock) setTimeout(() => $('#weekLockPass').focus(), 80);
 }
@@ -3911,15 +3902,23 @@ async function handleWeekLockSubmit(e) {
     w.updatedAt = now();
     saveState(); render();
     closeModal('modalWeekLock');
-    toast('تم قفل ' + w.label + ' — التعديل يحتاج كلمة السر', 'ok', { duration: 5000 });
+    toast('تم قفل ' + w.label + ' — التعديل يحتاج مفتاح الإدارة', 'ok', { duration: 5000 });
     return;
   }
-  const pass = ($('#weekLockPass').value || '').trim();
+  const token = ($('#weekLockPass').value || '').trim();
   const err = $('#lockWeekError');
-  if (!/^\d{4,6}$/.test(pass)) { if (err) err.textContent = 'أدخل كلمة السر (4–6 أرقام)'; return; }
-  const h = await hashAdminPass(pass);
-  if (!h || h !== ADMIN_PASS_HASH) {
-    if (err) err.textContent = 'كلمة السر غير صحيحة';
+  if (token.length < ADMIN_TOKEN_MIN_LEN) { if (err) err.textContent = 'أدخل مفتاح الإدارة كاملاً (20 حرفاً على الأقل)'; return; }
+  const h = await hashAdminToken(token);
+  if (!h) { if (err) err.textContent = 'المتصفح لا يدعم التشفير المطلوب — استخدم متصفحاً حديثاً'; return; }
+  let ok = !!h && h === getAdminTokenHash();
+  if (!ok && syncUrl()) {
+    try {
+      const res = await verifyAdminToken(syncUrl(), h);
+      if (res && res.ok) { setAdminTokenHash(h); ok = true; }
+    } catch (e) {}
+  }
+  if (!ok) {
+    if (err) err.textContent = 'مفتاح الإدارة غير صحيح';
     const inp = $('#weekLockPass');
     if (inp) { inp.value = ''; inp.focus(); }
     return;
@@ -4505,7 +4504,6 @@ function printStudent() {
    ============================================================ */
 function openSettings() {
   switchTab('sync');
-  renderPinUI();
   $('#inWebhook').value = state.settings.webhookUrl || '';
   $('#autoSyncToggle').checked = state.settings.autoSync !== false;
   const keyInput = $('#inSyncKey');
@@ -4517,8 +4515,6 @@ function openSettings() {
   $('#clientTag').textContent = state.clientId;
   $('#lastSaveTag').textContent = hhmmss(state.updatedAt);
   const backups = getBackups();
-  const authLink = $('#backupAuthLink');
-  if (authLink) authLink.href = syncUrl() ? syncUrl() + '?action=auth' : '#';
   $('#backupInfo').innerHTML = backups.length
     ? backups.slice().reverse().map(b => {
         const kb = b.data.length / 1024;
@@ -4579,757 +4575,6 @@ function wipeData() {
       toast('تم مسح البيانات من هذا الجهاز', 'warn');
     }
   });
-}
-
-const SCRIPT_CODE = `/********************************************************************
- * مزامنة حضور مجلس صحيح البخاري — مسجد النعمان بن بشير
- * انسخ هذا الكود كاملاً إلى: Extensions › Apps Script
- * ثم Deploy › New deployment › Web app › Anyone
- ********************************************************************/
-var SPREADSHEET_ID = '1xZC_GGDVyBeoIIMVZ5-D_QOrMrDL8j45KTIOdkeYUJk';
-
-function ss_() {
-  return SpreadsheetApp.openById(SPREADSHEET_ID);
-}
-
-var STATE_SHEET = '_حالة_المزامنة';
-var HUMAN_SHEET = 'سجل الحضور التراكمي';
-
-function doGet(e) {
-  var p = (e && e.parameter) || {};
-  var cb = (p.callback || '').replace(/[^A-Za-z0-9_$.]/g, '');
-  if (p.action === 'status') {
-    return respondJson_(backupStatus_(), cb);
-  }
-  if (p.action === 'auth') {
-    ScriptApp.getProjectTriggers();
-    var permTest = DriveApp.createFolder('_bukhari_perm_test_' + Date.now());
-    permTest.setTrashed(true);
-    ensureBackupTrigger_();
-    return respondJson_(backupStatus_(), cb);
-  }
-  if (p.action === 'backupnow') {
-    var bname = weeklyBackup();
-    return respondJson_({ ok: true, file: bname, status: backupStatus_() }, cb);
-  }
-  if (p.action === 'readbackup') {
-    var rb = null;
-    try { rb = JSON.parse(readChunks_(backupSheet_())); } catch (e) {}
-    return respondJson_({
-      ok: true,
-      has: !!rb,
-      students: rb && rb.students ? rb.students.length : 0,
-      weeks: rb && rb.weeks ? rb.weeks.length : 0,
-      updatedAt: rb ? rb.updatedAt : 0
-    }, cb);
-  }
-  if (p.action === 'restorebackup') {
-    var rb2 = null;
-    try { rb2 = JSON.parse(readChunks_(backupSheet_())); } catch (e) {}
-    if (!rb2) return respondJson_({ ok: false, error: 'no-backup' }, cb);
-    writeChunks_(stateSheet_(), JSON.stringify(rb2));
-    rebuildSheet_(rb2);
-    return respondJson_({
-      ok: true,
-      students: rb2.students ? rb2.students.length : 0,
-      weeks: rb2.weeks ? rb2.weeks.length : 0
-    }, cb);
-  }
-  ensureBackupTrigger_();
-  var state = readState_();
-  var v = (state && state.updatedAt) ? String(state.updatedAt) : '';
-  var hasKey = !!PropertiesService.getScriptProperties().getProperty('ADMIN_KEY_HASH');
-  var hasPass = hasPass_();
-  var payload;
-  if (p.v && p.v === v) {
-    payload = { ok: true, unchanged: true, v: v, hasKey: hasKey, hasPass: hasPass, serverTime: Date.now() };
-  } else {
-    payload = { ok: true, state: state, v: v, hasKey: hasKey, hasPass: hasPass, serverTime: Date.now() };
-  }
-  var out = JSON.stringify(payload);
-  if (cb) {
-    return ContentService.createTextOutput(cb + '(' + out + ')')
-      .setMimeType(ContentService.MimeType.JAVASCRIPT);
-  }
-  return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
-}
-
-function doPost(e) {
-  var lock = LockService.getScriptLock();
-  try {
-    lock.waitLock(20000);
-    ensureBackupTrigger_();
-    var body = JSON.parse(e.postData.contents);
-    if (body.action === 'checkin' || body.action === 'checkout') {
-      return handlePunch_(body, body.action === 'checkout' ? 'out' : 'in');
-    }
-    if (body.action === 'setAdminPass') {
-      return handleSetAdminPass_(body);
-    }
-    if (!adminPassOk_(body)) {
-      return respondJson_({ ok: false, error: 'unauthorized' });
-    }
-    if (!adminKeyOk_(body)) {
-      return respondJson_({ ok: false, error: 'unauthorized' });
-    }
-    if (body.state) {
-      writeState_(body.state);
-      rebuildSheet_(body.state);
-    } else if (body.weeks && body.students) {
-      // توافق مع النسخة القديمة من الموقع
-      rebuildSheetV1_(body);
-    }
-    return ContentService.createTextOutput(JSON.stringify({ ok: true, serverTime: Date.now() }))
-      .setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
-      .setMimeType(ContentService.MimeType.JSON);
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function stateSheet_() {
-  var ss = ss_();
-  var sh = ss.getSheetByName(STATE_SHEET);
-  if (!sh) {
-    sh = ss.insertSheet(STATE_SHEET);
-    sh.hideSheet();
-  }
-  return sh;
-}
-
-function backupSheet_() {
-  var ss = ss_();
-  var name = STATE_SHEET + '_نسخة';
-  var sh = ss.getSheetByName(name);
-  if (!sh) {
-    sh = ss.insertSheet(name);
-    sh.hideSheet();
-  }
-  return sh;
-}
-
-function readChunks_(sh) {
-  if (!sh) return '';
-  var last = sh.getLastRow();
-  if (last < 1) return '';
-  return sh.getRange(1, 1, last, 1).getValues()
-    .map(function (r) { return r[0] || ''; }).join('');
-}
-
-function writeChunks_(sh, json) {
-  var chunk = 45000;
-  var rows = [];
-  for (var i = 0; i < json.length; i += chunk) {
-    rows.push([json.substring(i, i + chunk)]);
-  }
-  sh.clear();
-  if (rows.length) sh.getRange(1, 1, rows.length, 1).setValues(rows);
-}
-
-function readState_() {
-  var json = readChunks_(stateSheet_());
-  if (!json) json = readChunks_(backupSheet_());
-  if (!json) return null;
-  try {
-    return JSON.parse(json);
-  } catch (e) {
-    // إن تلفت الحالة الأساسية نرجع للنسخة السابقة
-    try { return JSON.parse(readChunks_(backupSheet_())); } catch (e2) { return null; }
-  }
-}
-
-function writeState_(state) {
-  var prev = '';
-  try { prev = readChunks_(stateSheet_()); } catch (e) {}
-  var json = JSON.stringify(state);
-  if (prev) writeChunks_(backupSheet_(), prev);
-  writeChunks_(stateSheet_(), json);
-}
-
-function rec_(v) {
-  if (!v) return 'pending';
-  if (typeof v === 'string') return v;
-  return v.s || 'pending';
-}
-
-function hhmm_(v) {
-  var s = String(v || '').trim();
-  if (!/^\d{1,2}:\d{2}$/.test(s)) return '';
-  var p = s.split(':');
-  var h = parseInt(p[0], 10), m = parseInt(p[1], 10);
-  if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) return '';
-  return ('0' + h).slice(-2) + ':' + ('0' + m).slice(-2);
-}
-function tsOf_(date, hhmm) {
-  if (!date || !hhmm_(hhmm)) return 0;
-  var t = new Date(date + 'T' + hhmm + ':00').getTime();
-  return isNaN(t) ? 0 : t;
-}
-function periodsOf_(w) {
-  if (!w || !w.date) return [];
-  var out = [];
-  var defs = [
-    { key: 'p1', n: 1, label: 'الفترة الأولى', s: hhmm_(w.p1Start || w.startTime || ''), e: hhmm_(w.p1End || '') },
-    { key: 'p2', n: 2, label: 'الفترة الثانية', s: hhmm_(w.p2Start || ''), e: hhmm_(w.p2End || '') }
-  ];
-  defs.forEach(function (d) {
-    if (!d.s || !d.e) return;
-    var a = tsOf_(w.date, d.s), b = tsOf_(w.date, d.e);
-    if (!a || !b || b <= a) return;
-    out.push({ key: d.key, n: d.n, label: d.label, startTime: d.s, endTime: d.e, start: a, end: b });
-  });
-  return out;
-}
-function periodStats_(evs, p, at) {
-  var nowTs = Number(at) || Date.now();
-  var cap = Math.min(nowTs, p.end);
-  if (cap <= p.start) return { future: true, present: false, missed: 0, late: 0, early: 0 };
-  var ivs = [], open = null;
-  (evs || []).forEach(function (e) {
-    if (e.type === 'in') { if (open === null) open = e.t; }
-    else if (e.type === 'out' && open !== null) {
-      if (e.t > open) ivs.push([open, e.t]);
-      open = null;
-    }
-  });
-  if (open !== null) ivs.push([open, cap]);
-  var clips = ivs.map(function (iv) {
-    return [Math.max(iv[0], p.start), Math.min(iv[1], cap)];
-  }).filter(function (iv) { return iv[1] > iv[0]; })
-    .sort(function (a, b) { return a[0] - b[0]; });
-  var merged = [];
-  clips.forEach(function (iv) {
-    var last = merged.length ? merged[merged.length - 1] : null;
-    if (last && iv[0] <= last[1]) last[1] = Math.max(last[1], iv[1]);
-    else merged.push([iv[0], iv[1]]);
-  });
-  var covered = merged.reduce(function (sum, iv) { return sum + (iv[1] - iv[0]); }, 0);
-  var present = covered > 0;
-  var firstStart = merged.length ? merged[0][0] : 0;
-  var lastEnd = merged.length ? merged[merged.length - 1][1] : 0;
-  var late = present ? Math.max(0, Math.round((firstStart - p.start) / 60000)) : 0;
-  var early = present && nowTs >= p.end ? Math.max(0, Math.round((p.end - lastEnd) / 60000)) : 0;
-  var missed = Math.max(0, Math.round(((cap - p.start) - covered) / 60000));
-  return { future: false, present: present, missed: missed, late: late, early: early };
-}
-function weekStats_(s, w, at) {
-  var periods = periodsOf_(w);
-  var rec = (s.attendance || {})[w.id];
-  var hasOverride = rec && typeof rec === 'object' && rec.missedOverride !== undefined && rec.missedOverride !== null && rec.missedOverride !== '';
-  if (!periods.length) {
-    if (hasOverride) {
-      return {
-        periods: [], missed: Math.max(0, Math.round(Number(rec.missedOverride) || 0)),
-        firstIn: null, lastOut: null, open: null, override: true
-      };
-    }
-    return null;
-  }
-  var evs = eventsOf_(s, w.id);
-  if (!evs.length) {
-    if (hasOverride) {
-      return {
-        periods: [], missed: Math.max(0, Math.round(Number(rec.missedOverride) || 0)),
-        firstIn: null, lastOut: null, open: null, override: true
-      };
-    }
-    return null;
-  }
-  var nowTs = Number(at) || Date.now();
-  var list = periods.map(function (p) { return periodStats_(evs, p, nowTs); });
-  var elapsed = list.filter(function (p) { return !p.future; });
-  var missed = elapsed.reduce(function (sum, p) { return sum + p.missed; }, 0);
-  if (hasOverride) missed = Math.max(0, Math.round(Number(rec.missedOverride) || 0));
-  var ins = evs.filter(function (e) { return e.type === 'in'; });
-  var outs = evs.filter(function (e) { return e.type === 'out'; });
-  return {
-    periods: list, missed: missed, override: !!hasOverride,
-    firstIn: ins.length ? ins[0] : null,
-    lastOut: outs.length ? outs[outs.length - 1] : null,
-    open: openEntry_(evs)
-  };
-}
-function weekHeader_(w) {
-  var ps = periodsOf_(w);
-  if (ps.length) return ps.map(function (p) { return 'ف' + p.n + ' ' + p.startTime + '–' + p.endTime; }).join(' | ');
-  return w.startTime ? 'بدء ' + w.startTime : '';
-}
-function periodText_(p) {
-  if (!p) return '';
-  if (p.future) return 'لم تبدأ';
-  return p.present ? ('حاضر' + (p.missed ? ' — فائت ' + p.missed + ' د' : ' كامل')) : ('غائب — فائت ' + p.missed + ' د');
-}
-function fullName_(s) {
-  if (!s) return '';
-  var full = String(s.fullName || '').trim();
-  if (full) return full;
-  return [s.firstName, s.fatherName, s.lastName]
-    .map(function (x) { return String(x || '').trim(); })
-    .filter(function (x) { return x && x !== '—' && x !== '-' && x !== '.'; })
-    .join(' ');
-}
-
-function rebuildSheet_(state) {
-  var weeks = (state.weeks || []).filter(function (w) { return !w.deleted; })
-    .sort(function (a, b) { return (a.weekNumber || 0) - (b.weekNumber || 0); });
-  var students = (state.students || []).filter(function (s) { return !s.deleted; })
-    .sort(function (a, b) { return a.serialNumber - b.serialNumber; });
-
-  var headers = ['الرقم', 'الاسم الكامل', 'إجمالي الحضور', 'إجمالي الغياب', 'النسبة'];
-  weeks.forEach(function (w) {
-    headers.push(w.label + ' (' + w.date + ')' + (weekHeader_(w) ? ' — ' + weekHeader_(w) : ''));
-  });
-
-  var rows = [headers];
-  students.forEach(function (s) {
-    var p = 0, a = 0, cells = [];
-    weeks.forEach(function (w) {
-      var st = rec_((s.attendance || {})[w.id]);
-      var wst = weekStats_(s, w);
-      if (st === 'present') {
-        p++;
-        cells.push('✓ حاضر' + (wst && wst.missed ? ' — فائت ' + wst.missed + ' د' : ''));
-      } else if (st === 'absent') {
-        a++;
-        cells.push('✗ غائب');
-      } else {
-        cells.push('—');
-      }
-    });
-    var pct = weeks.length ? Math.round(p / weeks.length * 100) + '%' : '0%';
-    rows.push([s.serialNumber, fullName_(s), p, a, pct].concat(cells));
-  });
-
-  var ss = ss_();
-  var sh = ss.getSheetByName(HUMAN_SHEET) || ss.insertSheet(HUMAN_SHEET);
-  sh.clear();
-  sh.setRightToLeft(true);
-  sh.getRange(1, 1, rows.length, headers.length).setValues(rows);
-  sh.setFrozenRows(1);
-  sh.setFrozenColumns(2);
-  sh.getRange(1, 1, 1, headers.length)
-    .setBackground('#064e3b').setFontColor('#ffffff').setFontWeight('bold');
-  sh.autoResizeColumns(1, Math.min(headers.length, 12));
-
-  // ورقة أوقات التسجيل
-  var timeHead = ['الرقم', 'الاسم', 'المجلس', 'التاريخ', 'أوقات الفترتين', 'وقت الدخول', 'وقت الخروج', 'التقييم', 'الوقت الفائت'];
-  var timeRows = [];
-  var tz = ss.getSpreadsheetTimeZone();
-  function fmtT_(ts) {
-    return ts ? Utilities.formatDate(new Date(ts), tz, 'HH:mm') : '';
-  }
-  students.forEach(function (s) {
-    weeks.forEach(function (w) {
-      var rec = (s.attendance || {})[w.id];
-      if (typeof rec === 'string') rec = { s: rec, t: 0 };
-      if (!rec || rec.s !== 'present' || !rec.t) return;
-      var wst = weekStats_(s, w);
-      var inT = wst && wst.firstIn ? wst.firstIn.t : rec.t;
-      var outT = wst && wst.lastOut ? wst.lastOut.t : rec.out;
-      var timing = '';
-      if (wst) {
-        timing = wst.missed ? 'فائت ' + wst.missed + ' د' : 'الفترتان كاملتان';
-      } else if (w.startTime) {
-        var startTs = new Date(w.date + 'T' + w.startTime + ':00').getTime();
-        timing = rec.t <= startTs ? 'من البداية'
-          : '+' + Math.max(1, Math.round((rec.t - startTs) / 60000)) + ' دقيقة';
-      }
-      timeRows.push([
-        s.serialNumber, fullName_(s), w.label, w.date, weekHeader_(w),
-        fmtT_(inT), fmtT_(outT), timing,
-        wst ? wst.missed : ''
-      ]);
-    });
-  });
-  var ts = ss.getSheetByName('أوقات التسجيل') || ss.insertSheet('أوقات التسجيل');
-  ts.clear();
-  ts.setRightToLeft(true);
-  if (timeRows.length) {
-    ts.getRange(1, 1, 1, timeHead.length).setValues([timeHead])
-      .setBackground('#064e3b').setFontColor('#ffffff').setFontWeight('bold');
-    ts.getRange(2, 1, timeRows.length, timeHead.length).setValues(timeRows);
-  } else {
-    ts.getRange(1, 1, 1, timeHead.length).setValues([timeHead]);
-  }
-  ts.setFrozenRows(1);
-
-  // ورقة تفاصيل الفترات
-  var dHead = ['الرقم', 'الاسم', 'المجلس', 'التاريخ', 'وقت الدخول', 'وقت الخروج',
-               'الفترة الأولى', 'فائت ف1 (د)', 'الفترة الثانية', 'فائت ف2 (د)', 'إجمالي الفائت (د)'];
-  var dRows = [];
-  students.forEach(function (s) {
-    weeks.forEach(function (w) {
-      if (!periodsOf_(w).length) return;
-      var wst = weekStats_(s, w);
-      var rec = (s.attendance || {})[w.id];
-      if (typeof rec === 'string') rec = { s: rec, t: 0 };
-      if (!wst) {
-        if (!rec) return;
-        dRows.push([
-          s.serialNumber, fullName_(s), w.label, w.date,
-          fmtT_(rec.t), fmtT_(rec.out),
-          'غير مسجّل', '', 'غير مسجّل', '', ''
-        ]);
-        return;
-      }
-      var p1 = wst.periods[0] || null;
-      var p2 = wst.periods[1] || null;
-      dRows.push([
-        s.serialNumber, fullName_(s), w.label, w.date,
-        fmtT_(wst.firstIn ? wst.firstIn.t : 0),
-        fmtT_(wst.lastOut ? wst.lastOut.t : 0),
-        periodText_(p1), p1 && !p1.future ? p1.missed : '',
-        periodText_(p2), p2 && !p2.future ? p2.missed : '',
-        wst.missed
-      ]);
-    });
-  });
-  var ds = ss.getSheetByName('تفاصيل الفترات') || ss.insertSheet('تفاصيل الفترات');
-  ds.clear();
-  ds.setRightToLeft(true);
-  if (dRows.length) {
-    ds.getRange(1, 1, 1, dHead.length).setValues([dHead])
-      .setBackground('#064e3b').setFontColor('#ffffff').setFontWeight('bold');
-    ds.getRange(2, 1, dRows.length, dHead.length).setValues(dRows);
-  } else {
-    ds.getRange(1, 1, 1, dHead.length).setValues([dHead]);
-  }
-  ds.setFrozenRows(1);
-}
-
-function rebuildSheetV1_(body) {
-  rebuildSheet_({ weeks: body.weeks, students: body.students.map(function (s) {
-    var att = {};
-    Object.keys(s.attendance || {}).forEach(function (k) { att[k] = { s: s.attendance[k] }; });
-    return Object.assign({}, s, { attendance: att });
-  }) });
-}
-
-/* ================= النسخ الاحتياطي الأسبوعي (كل خميس 11 مساءً) ================= */
-
-function ensureBackupTrigger_() {
-  try {
-    var props = PropertiesService.getScriptProperties();
-    if (props.getProperty('BACKUP_TRIGGER_SET') === '1') return;
-    var exists = ScriptApp.getProjectTriggers().some(function (t) {
-      return t.getHandlerFunction() === 'weeklyBackup';
-    });
-    if (!exists) {
-      ScriptApp.newTrigger('weeklyBackup')
-        .timeBased()
-        .onWeekDay(ScriptApp.WeekDay.THURSDAY)
-        .atHour(23)
-        .create();
-    }
-    props.setProperty('BACKUP_TRIGGER_SET', '1');
-  } catch (e) {
-    // الصلاحيات قد لا تكون ممنوحة بعد؛ سنحاول في الطلب القادم
-  }
-}
-
-function backupStatus_() {
-  var res = { ok: true, triggers: [], folder: null, files: [] };
-  try {
-    res.triggers = ScriptApp.getProjectTriggers().map(function (t) {
-      return { fn: t.getHandlerFunction(), type: String(t.getEventType()) };
-    });
-  } catch (e) { res.triggerError = String(e); }
-  try {
-    var fid = PropertiesService.getScriptProperties().getProperty('BACKUP_FOLDER_ID');
-    if (fid) {
-      var folder = DriveApp.getFolderById(fid);
-      res.folder = folder.getName();
-      var it = folder.getFiles();
-      var list = [];
-      while (it.hasNext()) {
-        var f = it.next();
-        if (f.getName().indexOf('bukhari-backup-') === 0) {
-          list.push({ name: f.getName(), size: f.getSize(), created: f.getDateCreated().toISOString() });
-        }
-      }
-      list.sort(function (a, b) { return b.created.localeCompare(a.created); });
-      res.files = list.slice(0, 5);
-    }
-  } catch (e) { res.driveError = String(e); }
-  return res;
-}
-
-function weeklyBackup() {
-  ensureBackupTrigger_();
-  var state = readState_();
-  if (!state) return 'no-state';
-  var ss = ss_();
-  var tz = ss.getSpreadsheetTimeZone();
-  var stamp = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd_HH-mm');
-  var props = PropertiesService.getScriptProperties();
-  var folder = null;
-  var fid = props.getProperty('BACKUP_FOLDER_ID');
-  if (fid) {
-    try { folder = DriveApp.getFolderById(fid); } catch (e) { folder = null; }
-  }
-  if (!folder) {
-    var it = DriveApp.getFoldersByName('نسخ احتياطي - مجلس البخاري');
-    folder = it.hasNext() ? it.next() : DriveApp.createFolder('نسخ احتياطي - مجلس البخاري');
-    props.setProperty('BACKUP_FOLDER_ID', folder.getId());
-  }
-  var payload = JSON.stringify({
-    app: 'bukhari-attendance',
-    version: '2.5.0',
-    exportedAt: new Date().toISOString(),
-    state: state
-  }, null, 1);
-  var name = 'bukhari-backup-' + stamp + '.json';
-  var file = folder.createFile(name, payload, MimeType.PLAIN_TEXT);
-  logBackup_(ss, stamp, name, file.getSize());
-  var files = [];
-  var fit = folder.getFiles();
-  while (fit.hasNext()) {
-    var f = fit.next();
-    if (f.getName().indexOf('bukhari-backup-') === 0) files.push(f);
-  }
-  files.sort(function (a, b) { return b.getDateCreated().getTime() - a.getDateCreated().getTime(); });
-  for (var i = 12; i < files.length; i++) {
-    try { files[i].setTrashed(true); } catch (e) {}
-  }
-  return name;
-}
-
-function logBackup_(ss, stamp, name, size) {
-  var sh = ss.getSheetByName('سجل النسخ الاحتياطي');
-  if (!sh) {
-    sh = ss.insertSheet('سجل النسخ الاحتياطي');
-    sh.setRightToLeft(true);
-  }
-  if (sh.getLastRow() === 0) {
-    sh.appendRow(['التاريخ', 'الملف', 'الحجم (بايت)']);
-    sh.getRange(1, 1, 1, 3).setFontWeight('bold').setBackground('#064e3b').setFontColor('#ffffff');
-  }
-  sh.appendRow([stamp, name, size]);
-}
-
-function respondJson_(obj, cb) {
-  var out = JSON.stringify(obj);
-  if (cb) {
-    return ContentService.createTextOutput(cb + '(' + out + ')')
-      .setMimeType(ContentService.MimeType.JAVASCRIPT);
-  }
-  return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
-}
-
-/* ---------- مفتاح المزامنة (حماية الشيت) ---------- */
-
-function keyHash_(key) {
-  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(key), Utilities.Charset.UTF_8);
-  return bytes.map(function (b) {
-    return ('0' + (b & 0xff).toString(16)).slice(-2);
-  }).join('');
-}
-
-function adminKeyOk_(body) {
-  var props = PropertiesService.getScriptProperties();
-  var stored = props.getProperty('ADMIN_KEY_HASH') || '';
-  var provided = body && body.adminKey ? String(body.adminKey) : '';
-  if (!stored) {
-    if (provided) props.setProperty('ADMIN_KEY_HASH', keyHash_(provided));
-    return true; // متوافق للخلف حتى يُضبط المفتاح
-  }
-  return !!provided && keyHash_(provided) === stored;
-}
-
-function hasPass_() {
-  return !!PropertiesService.getScriptProperties().getProperty('ADMIN_PASS_HASH');
-}
-
-function adminPassOk_(body) {
-  var stored = PropertiesService.getScriptProperties().getProperty('ADMIN_PASS_HASH') || '';
-  if (!stored) return true;
-  var pass = body && body.adminPass ? String(body.adminPass) : '';
-  return !!pass && keyHash_(pass) === stored;
-}
-
-function handleSetAdminPass_(body) {
-  var props = PropertiesService.getScriptProperties();
-  var stored = props.getProperty('ADMIN_PASS_HASH') || '';
-  if (stored && keyHash_(body.currentPass || '') !== stored) {
-    return respondJson_({ ok: false, error: 'unauthorized' });
-  }
-  var newPass = String(body.newPass || '');
-  if (newPass.length < 4 || newPass.length > 32) {
-    return respondJson_({ ok: false, error: 'bad-password' });
-  }
-  props.setProperty('ADMIN_PASS_HASH', keyHash_(newPass));
-  return respondJson_({ ok: true, hasPass: true });
-}
-
-function eventsOf_(s, wid) {
-  if (!s || !s.events || !s.events[wid] || !s.events[wid].length) return [];
-  return s.events[wid].slice().sort(function (a, b) { return a.t - b.t; });
-}
-
-function openEntry_(evs) {
-  var open = null;
-  (evs || []).forEach(function (e) {
-    if (e.type === 'in') { if (!open) open = e; }
-    else if (e.type === 'out') { if (open) open = null; }
-  });
-  return open;
-}
-
-function handlePunch_(body, mode) {
-  var state = readState_();
-  if (!state) return respondJson_({ ok: false, error: 'no-state' });
-  var allWeeks = (state.weeks || []).filter(function (w) { return !w.deleted; });
-  var realWeeks = allWeeks.filter(function (w) { return !w.isDefault; });
-  var weeks = (realWeeks.length ? realWeeks : allWeeks)
-    .sort(function (a, b) { return (a.weekNumber || 0) - (b.weekNumber || 0); });
-  var wk = weeks.length ? weeks[weeks.length - 1] : null;
-  if (!wk) return respondJson_({ ok: false, error: 'no-week' });
-  if (wk.locked) return respondJson_({ ok: false, error: 'week-locked', week: wk.label });
-  var s = null;
-  (state.students || []).forEach(function (x) {
-    if (x.id === body.studentId && !x.deleted) s = x;
-  });
-  if (!s) return respondJson_({ ok: false, error: 'no-student' });
-
-  if (!s.events) s.events = {};
-  var evs = eventsOf_(s, wk.id);
-  var open = openEntry_(evs);
-  var at = Number(body.at) || Date.now();
-  var evId = body.eventId ? String(body.eventId) : ('ev_' + at + '_' + Math.floor(Math.random() * 1e6));
-  if (!s.attendance) s.attendance = {};
-  var rec = s.attendance[wk.id];
-  if (typeof rec === 'string') rec = { s: rec, t: 0 };
-  if (!rec) rec = { s: 'pending', t: 0 };
-
-  var dup = null;
-  evs.forEach(function (e) { if (e.id === evId) dup = e; });
-  if (dup) {
-    return respondJson_({ ok: true, already: true, mode: mode, at: dup.t, student: fullName_(s), week: wk.label });
-  }
-
-  if (mode === 'in') {
-    if (open) {
-      if (rec.s !== 'present') {
-        rec.s = 'present';
-        rec.t = open.t;
-        rec.manual = false;
-        rec.u = Date.now();
-        s.attendance[wk.id] = rec;
-        s.updatedAt = Date.now();
-        state.updatedAt = Date.now();
-        writeChunks_(stateSheet_(), JSON.stringify(state));
-        rebuildSheet_(state);
-      }
-      return respondJson_({ ok: true, already: true, mode: 'in', at: open.t, student: fullName_(s), week: wk.label });
-    }
-    if (!evs.length && rec.s === 'present' && rec.t) {
-      evs.push({ id: 'ev_legacy_' + rec.t, type: 'in', t: rec.t });
-      s.events[wk.id] = evs;
-      s.updatedAt = Date.now();
-      state.updatedAt = Date.now();
-      writeChunks_(stateSheet_(), JSON.stringify(state));
-      rebuildSheet_(state);
-      return respondJson_({ ok: true, already: true, mode: 'in', at: rec.t, student: fullName_(s), week: wk.label });
-    }
-    evs.push({ id: evId, type: 'in', t: at });
-    rec.s = 'present';
-    rec.t = rec.t ? Math.min(rec.t, at) : at;
-    rec.manual = false;
-    rec.u = Date.now();
-  } else {
-    if (!open) {
-      if (!evs.length && rec.s === 'present' && rec.t) {
-        evs.push({ id: 'ev_legacy_' + rec.t, type: 'in', t: rec.t });
-        open = evs[0];
-      } else {
-        var last = evs.length ? evs[evs.length - 1] : null;
-        if (last && last.type === 'out') {
-          if (rec.s !== 'present') {
-            var firstIn = null;
-            evs.forEach(function (e) { if (e.type === 'in' && !firstIn) firstIn = e; });
-            rec.s = 'present';
-            rec.t = firstIn ? firstIn.t : last.t;
-            rec.out = last.t;
-            rec.manual = false;
-            rec.u = Date.now();
-            s.attendance[wk.id] = rec;
-            s.updatedAt = Date.now();
-            state.updatedAt = Date.now();
-            writeChunks_(stateSheet_(), JSON.stringify(state));
-            rebuildSheet_(state);
-          }
-          return respondJson_({ ok: true, already: true, mode: 'out', at: last.t, student: fullName_(s), week: wk.label });
-        }
-        return respondJson_({ ok: false, error: 'no-checkin' });
-      }
-    }
-    evs.push({ id: evId, type: 'out', t: at });
-    rec.s = 'present';
-    if (!rec.t) rec.t = open.t;
-    rec.out = at;
-    rec.manual = false;
-    rec.u = Date.now();
-  }
-
-  s.events[wk.id] = evs.sort(function (a, b) { return a.t - b.t; });
-  s.attendance[wk.id] = rec;
-  s.updatedAt = Date.now();
-  state.updatedAt = Date.now();
-  writeChunks_(stateSheet_(), JSON.stringify(state));
-  rebuildSheet_(state);
-  return respondJson_({
-    ok: true, already: false, mode: mode, at: at,
-    student: fullName_(s), week: wk.label
-  });
-}
-
-function handleCheckin_(body) {
-  return handlePunch_(body, 'in');
-}
-
-
-/* تشغيلها مرة واحدة من المحرّر لمنح صلاحية Triggers وإنشاء المهمة الأسبوعية */
-function installBackupTrigger() {
-  var props = PropertiesService.getScriptProperties();
-  var exists = ScriptApp.getProjectTriggers().some(function (t) {
-    return t.getHandlerFunction() === 'weeklyBackup';
-  });
-  if (!exists) {
-    ScriptApp.newTrigger('weeklyBackup')
-      .timeBased()
-      .onWeekDay(ScriptApp.WeekDay.THURSDAY)
-      .atHour(23)
-      .create();
-  }
-  props.setProperty('BACKUP_TRIGGER_SET', '1');
-  return 'installed';
-}`;
-
-function copyScript() {
-  const done = () => {
-    toast('تم نسخ الكود — الصقه في Apps Script', 'ok');
-    const btn = $('[data-action="copyScript"]');
-    if (btn) {
-      const old = btn.innerHTML;
-      btn.innerHTML = '<i class="fa-solid fa-check"></i>تم النسخ';
-      setTimeout(() => { btn.innerHTML = old; }, 2000);
-    }
-  };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(SCRIPT_CODE).then(done).catch(() => fallbackCopy());
-  } else fallbackCopy();
-
-  function fallbackCopy() {
-    const ta = document.createElement('textarea');
-    ta.value = SCRIPT_CODE;
-    ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); done(); }
-    catch (e) { toast('تعذر النسخ تلقائياً — حدّد الكود يدوياً', 'warn'); }
-    ta.remove();
-  }
 }
 
 /* ============================================================
@@ -6043,57 +5288,53 @@ function downloadPoster() {
 }
 
 /* ============================================================
-   13.7 رمز حماية لوحة الإدارة (لا يشمل صفحة QR)
+   13.7 مفتاح الإدارة (لا يشمل صفحة QR)
    ============================================================ */
-const LS_PIN = 'bukhari.pinHash.v1';
-const SS_UNLOCK = 'bukhari.unlocked.v1';
-const ADMIN_PASS_HASH = 'b50ace1d79a22f49972650b31440b3298cfd2dd256137c02ac1cafd971c8c0a7';
-const LS_ADMIN_PASS = 'bukhari.adminPass.v1';
-const SS_ADMIN_UNLOCK = 'bukhari.adminUnlocked.v1';
-let pinAttempts = 0;
-let pinLockUntil = 0;
+const LS_ADMIN_HASH = 'bukhari.adminTokenHash.v2';
+const SS_ADMIN_UNLOCK = 'bukhari.adminUnlocked.v2';
+const OLD_LS_ADMIN_PASS = 'bukhari.adminPass.v1';
+const OLD_SS_ADMIN_UNLOCK = 'bukhari.adminUnlocked.v1';
+const OLD_SS_PIN_UNLOCK = 'bukhari.unlocked.v1';
+const ADMIN_TOKEN_MIN_LEN = 20;
+let unlockAttempts = 0;
+let unlockLockUntil = 0;
 
-function getAdminPass() {
-  try { return localStorage.getItem(LS_ADMIN_PASS) || ''; } catch (e) { return ''; }
-}
-function setAdminPassLocal(v) {
+function getAdminTokenHash() {
   try {
-    if (v) localStorage.setItem(LS_ADMIN_PASS, v);
-    else localStorage.removeItem(LS_ADMIN_PASS);
-    if (v) sessionStorage.setItem(SS_ADMIN_UNLOCK, '1');
+    const h = (localStorage.getItem(LS_ADMIN_HASH) || '').toLowerCase();
+    return /^[0-9a-f]{64}$/.test(h) ? h : '';
+  } catch (e) { return ''; }
+}
+function setAdminTokenHash(hash) {
+  const h = String(hash || '').toLowerCase();
+  const valid = /^[0-9a-f]{64}$/.test(h);
+  try {
+    if (valid) localStorage.setItem(LS_ADMIN_HASH, h);
+    else localStorage.removeItem(LS_ADMIN_HASH);
+    if (valid) sessionStorage.setItem(SS_ADMIN_UNLOCK, '1');
     else sessionStorage.removeItem(SS_ADMIN_UNLOCK);
+  } catch (e) {}
+}
+function clearLegacyAdminSecrets() {
+  try {
+    localStorage.removeItem(OLD_LS_ADMIN_PASS);
+    sessionStorage.removeItem(OLD_SS_ADMIN_UNLOCK);
+    sessionStorage.removeItem(OLD_SS_PIN_UNLOCK);
   } catch (e) {}
 }
 function adminSessionUnlocked() {
   try { return sessionStorage.getItem(SS_ADMIN_UNLOCK) === '1'; } catch (e) { return false; }
 }
-async function hashAdminPass(pass) {
+function savedAdminTokenOk() {
+  return !!getAdminTokenHash();
+}
+async function hashAdminToken(token) {
   if (!(window.crypto && crypto.subtle)) return '';
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(pass)));
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(token)));
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
-async function savedAdminPassOk() {
-  const saved = getAdminPass();
-  if (!saved) return false;
-  const h = await hashAdminPass(saved);
-  return !!h && h === ADMIN_PASS_HASH;
-}
-
-function hasPin() {
-  try { return !!localStorage.getItem(LS_PIN); } catch (e) { return false; }
-}
-function pinUnlocked() {
-  try { return sessionStorage.getItem(SS_UNLOCK) === '1'; } catch (e) { return false; }
-}
-async function hashPin(pin) {
-  if (window.crypto && crypto.subtle) {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('bukhari-pin|' + pin));
-    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-  let h = 5381;
-  const s = 'bukhari-pin|' + pin;
-  for (let i = 0; i < s.length; i++) h = ((h << 5) + h) + s.charCodeAt(i);
-  return 'x' + (h >>> 0).toString(16);
+function verifyAdminToken(url, hash) {
+  return jsonpCall(url, { action: 'verify', h: hash }, 15000);
 }
 
 function showLock() {
@@ -6120,85 +5361,52 @@ async function tryUnlock() {
   const inp = $('#lockPin');
   const err = $('#lockError');
   if (!inp) return;
-  const pass = (inp.value || '').trim();
-  if (!/^\d{4,6}$/.test(pass)) { if (err) err.textContent = 'أدخل 4–6 أرقام'; return; }
-  if (now() < pinLockUntil) { if (err) err.textContent = 'محاولات كثيرة — انتظر قليلاً'; return; }
-  const h = await hashAdminPass(pass);
-  if (h && h === ADMIN_PASS_HASH) {
-    setAdminPassLocal(pass);
-    pinAttempts = 0;
-    inp.value = '';
-    if (err) err.textContent = '';
-    hideLock();
-    toast('مرحباً بك', 'ok', { duration: 1800 });
-  } else {
-    pinAttempts++;
-    if (err) err.textContent = 'كلمة السر غير صحيحة';
+  const token = (inp.value || '').trim();
+  if (token.length < ADMIN_TOKEN_MIN_LEN) {
+    if (err) err.textContent = 'أدخل مفتاح الإدارة كاملاً (20 حرفاً على الأقل)';
+    return;
+  }
+  if (now() < unlockLockUntil) { if (err) err.textContent = 'محاولات كثيرة — انتظر قليلاً'; return; }
+  const url = syncUrl();
+  if (!url) { if (err) err.textContent = 'لم يُضبط رابط الخادم على هذا الجهاز — تواصل مع المطوّر'; return; }
+  const h = await hashAdminToken(token);
+  if (!h) { if (err) err.textContent = 'المتصفح لا يدعم التشفير المطلوب — استخدم متصفحاً حديثاً'; return; }
+  const btn = $('[data-action="unlock"]');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await verifyAdminToken(url, h);
+    if (res && res.ok) {
+      setAdminTokenHash(h);
+      unlockAttempts = 0;
+      inp.value = '';
+      if (err) err.textContent = '';
+      hideLock();
+      toast('مرحباً بك', 'ok', { duration: 1800 });
+      return;
+    }
+    unlockAttempts++;
+    if (err) err.textContent = res && res.error === 'unauthorized'
+      ? 'مفتاح الإدارة غير صحيح'
+      : 'تعذر التحقق من مفتاح الإدارة';
     const card = document.querySelector('.lock-card');
     if (card) { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
-    if (pinAttempts >= 5) {
-      pinLockUntil = now() + 30000;
-      pinAttempts = 0;
+    if (unlockAttempts >= 5) {
+      unlockLockUntil = now() + 30000;
+      unlockAttempts = 0;
       if (err) err.textContent = 'محاولات كثيرة — انتظر 30 ثانية';
     }
     inp.select();
+  } catch (e) {
+    if (err) err.textContent = 'تعذر الاتصال بالخادم — تحقق من الإنترنت وحاول مجدداً';
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
-async function setPin() {
-  const inp = $('#inPin');
-  if (!inp) return;
-  const pin = (inp.value || '').trim();
-  if (!/^\d{4,6}$/.test(pin)) { toast('الرمز يجب أن يكون 4–6 أرقام', 'warn', { duration: 5000 }); return; }
-  const h = await hashPin(pin);
-  try {
-    localStorage.setItem(LS_PIN, h);
-    sessionStorage.setItem(SS_UNLOCK, '1');
-  } catch (e) {}
-  inp.value = '';
-  renderPinUI();
-  toast('تم تفعيل رمز الحماية على هذا الجهاز', 'ok', { duration: 5000 });
-}
-
-function removePin() {
-  confirmDialog({
-    title: 'إزالة رمز الحماية',
-    sub: 'هذا الجهاز فقط',
-    body: 'سيُفتح الموقع بدون رمز على هذا الجهاز. البيانات لا تتأثر.',
-    okText: 'إزالة الرمز',
-    danger: true,
-    onOk: () => {
-      try {
-        localStorage.removeItem(LS_PIN);
-        sessionStorage.setItem(SS_UNLOCK, '1');
-      } catch (e) {}
-      renderPinUI();
-      toast('تمت إزالة رمز الحماية', 'warn');
-    }
-  });
-}
-
-function changePin() {
-  const box = $('#pinNotSet');
-  const setBox = $('#pinSet');
-  if (box) box.classList.remove('hidden');
-  if (setBox) setBox.classList.add('hidden');
-  const inp = $('#inPin');
-  if (inp) { inp.value = ''; inp.focus(); }
-}
-
 function lockNow() {
-  setAdminPassLocal('');
+  setAdminTokenHash('');
   closeModal('modalSettings');
   showLock();
-}
-
-function renderPinUI() {
-  const set = hasPin();
-  const a = $('#pinNotSet');
-  const b = $('#pinSet');
-  if (a) a.classList.toggle('hidden', set);
-  if (b) b.classList.toggle('hidden', !set);
 }
 
 /* ---------- مفتاح المزامنة ---------- */
@@ -6282,9 +5490,6 @@ function bindEvents() {
       case 'doImport': doImport(); break;
       case 'openSettings': openSettings(); break;
       case 'unlock': tryUnlock(); break;
-      case 'setPin': setPin(); break;
-      case 'removePin': removePin(); break;
-      case 'changePin': changePin(); break;
       case 'lockNow': lockNow(); break;
       case 'genSyncKey': genSyncKey(); break;
       case 'saveSyncKey': saveSyncKey(); break;
@@ -6308,7 +5513,6 @@ function bindEvents() {
         break;
       case 'saveSettings': saveSettings(); break;
       case 'syncNow': syncNow(true); break;
-      case 'copyScript': copyScript(); break;
       case 'wipeData': wipeData(); break;
       case 'exportJson': exportJSON(); break;
       case 'importJson': importJSON(); break;
@@ -6455,9 +5659,9 @@ async function init() {
     const p = new URLSearchParams(location.search);
     checkinMode = p.get('gate') === '1';
   } catch (e) {}
+  clearLegacyAdminSecrets();
   state = loadState();
   initActiveWeek();
-  $('#scriptCode').textContent = SCRIPT_CODE;
   $('#verTag').textContent = VERSION;
   $('#verTag2').textContent = VERSION;
   $('#clientTag').textContent = state.clientId;
@@ -6477,9 +5681,7 @@ async function init() {
   }
 
   if (!adminSessionUnlocked()) {
-    showLock();
-    const ok = await savedAdminPassOk();
-    if (!ok) return;
+    if (!savedAdminTokenOk()) { showLock(); return; }
     try { sessionStorage.setItem(SS_ADMIN_UNLOCK, '1'); } catch (e) {}
     hideLock();
   }
