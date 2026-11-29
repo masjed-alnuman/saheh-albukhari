@@ -35,3 +35,10 @@ dependencies {
     implementation 'androidx.core:core:1.15.0'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
 }
+
+// منع تعارض Kotlin stdlib القديم (jdk7/jdk8) مع androidx؛
+// مشروعنا Java ولا يحتاج هذه القطع المنفصلة.
+configurations.configureEach {
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
+}
