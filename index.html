@@ -1795,7 +1795,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
       <div class="dlg-ico gold"><i class="fa-solid fa-mosque"></i></div>
       <div>
         <h3>أهلاً بك في النسخة المطوّرة</h3>
-        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.7</p>
+        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.8</p>
       </div>
     </div>
     <div class="dlg-body">
@@ -2050,7 +2050,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
 /* ============================================================
    0. ثوابت وأدوات
    ============================================================ */
-const VERSION = '3.4.7';
+const VERSION = '3.4.8';
 const LS_STATE = 'bukhari.state.v2';
 const LS_BACKUPS = 'bukhari.backups.v2';
 const LS_CLIENT = 'bukhari.clientId';
@@ -2108,13 +2108,62 @@ function splitFullName(full) {
   };
 }
 function pad2(n) { return String(n).padStart(2, '0'); }
-function isoOf(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
-function prettyDate(iso) {
-  if (!iso) return '';
-  const d = new Date(iso + 'T12:00:00');
-  if (isNaN(d.getTime())) return iso;
-  return AR_DAYS[d.getDay()] + ' ' + iso;
+
+/* ------------------------------------------------------------
+   توقيت المسجد الموحّد (Asia/Damascus = UTC+3 بلا توقيت صيفي)
+   كل تواريخ الأسابيع وأوقاتها وتواريخ الحضور تُقرأ وتُعرض بهذا
+   التوقيت، لا بتوقيت جهاز المشرف.
+   ------------------------------------------------------------ */
+const APP_TZ = 'Asia/Damascus';
+const APP_TZ_OFFSET_MIN = 180;
+function getTzOffset() {
+  const v = state ? Number(state.tzOffset) : NaN;
+  return isFinite(v) && v >= -840 && v <= 840 ? v : APP_TZ_OFFSET_MIN;
 }
+function tzOffsetOf(v) {
+  const n = Number(v);
+  return isFinite(n) && n >= -840 && n <= 840 ? n : APP_TZ_OFFSET_MIN;
+}
+function tzTs(date, hhmm) {
+  if (!date || !validHHMM(hhmm)) return 0;
+  const p = String(date).split('-');
+  const hm = String(hhmm).split(':');
+  if (p.length !== 3) return 0;
+  const y = parseInt(p[0], 10), mo = parseInt(p[1], 10), d = parseInt(p[2], 10);
+  const h = parseInt(hm[0], 10), mi = parseInt(hm[1], 10);
+  if (!isFinite(y) || !isFinite(mo) || !isFinite(d) || !isFinite(h) || !isFinite(mi)) return 0;
+  const t = Date.UTC(y, mo - 1, d, h, mi, 0, 0) - getTzOffset() * 60000;
+  return isFinite(t) ? t : 0;
+}
+function tzHHMM(ts) {
+  const n = Number(ts);
+  if (!n || !isFinite(n)) return '';
+  const d = new Date(n + getTzOffset() * 60000);
+  if (isNaN(d.getTime())) return '';
+  return pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes());
+}
+function tzHHMMSS(ts) {
+  const n = Number(ts);
+  if (!n || !isFinite(n)) return '';
+  const d = new Date(n + getTzOffset() * 60000);
+  if (isNaN(d.getTime())) return '';
+  return pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes()) + ':' + pad2(d.getUTCSeconds());
+}
+function tzISO(ts) {
+  const n = Number(ts);
+  if (!isFinite(n)) return '';
+  const d = new Date(n + getTzOffset() * 60000);
+  if (isNaN(d.getTime())) return '';
+  return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+}
+function todayISO() { return tzISO(now()); }
+function tzPrettyDate(iso) {
+  if (!iso) return '';
+  const d = new Date(String(iso) + 'T12:00:00Z');
+  if (isNaN(d.getTime())) return iso;
+  return AR_DAYS[d.getUTCDay()] + ' ' + iso;
+}
+function prettyDate(iso) { return tzPrettyDate(iso); }
 function fmtTime12(hhmm) {
   if (!hhmm) return '';
   const p = String(hhmm).split(':');
@@ -2126,9 +2175,8 @@ function fmtTime12(hhmm) {
   return h12 + ':' + pad2(m) + ' ' + sfx;
 }
 function fmtTs(ts) {
-  const d = new Date(Number(ts) || 0);
-  if (isNaN(d.getTime())) return '';
-  return fmtTime12(pad2(d.getHours()) + ':' + pad2(d.getMinutes()));
+  const hhmm = tzHHMM(ts);
+  return hhmm ? fmtTime12(hhmm) : '';
 }
 function humanDur(ms) {
   const mins = Math.max(0, Math.round(ms / 60000));
@@ -2146,11 +2194,7 @@ function validHHMM(v) {
   if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) return '';
   return pad2(h) + ':' + pad2(m);
 }
-function tsOfDate(date, hhmm) {
-  if (!date || !validHHMM(hhmm)) return 0;
-  const t = new Date(date + 'T' + hhmm + ':00').getTime();
-  return isNaN(t) ? 0 : t;
-}
+function tsOfDate(date, hhmm) { return tzTs(date, hhmm); }
 function weekPeriods(w) {
   if (!w || !w.date) return [];
   const out = [];
@@ -2160,8 +2204,8 @@ function weekPeriods(w) {
   ];
   defs.forEach(d => {
     if (!d.s || !d.e) return;
-    const a = tsOfDate(w.date, d.s);
-    const b = tsOfDate(w.date, d.e);
+    const a = tzTs(w.date, d.s);
+    const b = tzTs(w.date, d.e);
     if (!a || !b || b <= a) return;
     out.push({ key: d.key, n: d.n, label: d.label, startTime: d.s, endTime: d.e, start: a, end: b });
   });
@@ -2172,12 +2216,11 @@ function weekStartTs(w) {
   const ps = weekPeriods(w);
   if (ps.length) return ps[0].start;
   if (!w.startTime) return 0;
-  const key = w.id + '|' + w.date + '|' + w.startTime;
+  const key = w.id + '|' + w.date + '|' + w.startTime + '|' + getTzOffset();
   if (startCache.has(key)) return startCache.get(key);
-  const t = new Date(w.date + 'T' + w.startTime + ':00').getTime();
-  const val = isNaN(t) ? 0 : t;
-  startCache.set(key, val);
-  return val;
+  const t = tzTs(w.date, w.startTime);
+  startCache.set(key, t);
+  return t;
 }
 
 /* ============================================================
@@ -2425,7 +2468,7 @@ function attTiming(s, w) {
     if (rec.t <= start) {
       return { text: 'من البداية', cls: 'start', title: 'سُجِّل ' + when + ' — قبل بدء الفترة الأولى ' + fmtTime12(periods[0].startTime) + ' (لم تُسجَّل أوقات الخروج)' };
     }
-    const sameDay = isoOf(new Date(rec.t)) === w.date;
+    const sameDay = tzISO(rec.t) === w.date;
     if (!sameDay) return { text: when, cls: 'later', title: 'سُجِّل في يوم آخر: ' + when };
     const mins = Math.max(1, Math.round((rec.t - start) / 60000));
     return { text: '+' + mins + ' د', cls: 'late', title: 'سُجِّل ' + when + ' — تأخّر ' + mins + ' دقيقة عن الفترة الأولى ' + fmtTime12(periods[0].startTime) + ' (لم تُسجَّل أوقات الخروج)' };
@@ -2433,7 +2476,7 @@ function attTiming(s, w) {
   if (rec.t <= start) {
     return { text: 'من البداية', cls: 'start', title: 'سُجِّل ' + when + ' — قبل بدء الدرس ' + fmtTime12(w.startTime) };
   }
-  const sameDay = isoOf(new Date(rec.t)) === w.date;
+  const sameDay = tzISO(rec.t) === w.date;
   if (!sameDay) return { text: when, cls: 'later', title: 'سُجِّل في يوم آخر: ' + when };
   const mins = Math.max(1, Math.round((rec.t - start) / 60000));
   return {
@@ -2444,25 +2487,25 @@ function attTiming(s, w) {
 }
 function hhmmss(ts) {
   if (!ts) return '—';
-  const d = new Date(ts);
-  return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  return tzHHMMSS(ts) || '—';
 }
 function prettyDateTime(ts) {
   if (!ts) return '—';
-  const d = new Date(ts);
-  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  const iso = tzISO(ts);
+  return iso ? iso + ' ' + tzHHMM(ts) : '—';
 }
 function nextThursdayISO() {
-  const d = new Date(); d.setHours(12, 0, 0, 0);
-  const diff = (4 - d.getDay() + 7) % 7;
-  d.setDate(d.getDate() + diff);
-  return isoOf(d);
+  const d = new Date((todayISO() || '1970-01-01') + 'T12:00:00Z');
+  if (isNaN(d.getTime())) return todayISO();
+  const diff = (4 - d.getUTCDay() + 7) % 7;
+  d.setUTCDate(d.getUTCDate() + diff);
+  return d.toISOString().slice(0, 10);
 }
 function addDaysISO(iso, days) {
-  const d = new Date((iso || isoOf(new Date())) + 'T12:00:00');
+  const d = new Date((iso || todayISO()) + 'T12:00:00Z');
   if (isNaN(d.getTime())) return nextThursdayISO();
-  d.setDate(d.getDate() + days);
-  return isoOf(d);
+  d.setUTCDate(d.getUTCDate() + (Number(days) || 0));
+  return d.toISOString().slice(0, 10);
 }
 
 /* ============================================================
@@ -2510,6 +2553,7 @@ function defaultState() {
   return {
     v: 4,
     clientId: getClientId(),
+    tzOffset: APP_TZ_OFFSET_MIN,
     students: [],
     weeks: [],
     lastPushId: '',
@@ -2566,6 +2610,7 @@ function migrate(raw) {
   const out = {
     v: 4,
     clientId: base.clientId,
+    tzOffset: tzOffsetOf(raw.tzOffset),
     students: [],
     weeks: [],
     lastPushId: String(raw.lastPushId || ''),
@@ -3121,6 +3166,7 @@ function mergeStates(local, remote) {
   const out = {
     v: 4,
     clientId: local.clientId || remote.clientId || getClientId(),
+    tzOffset: tzOffsetOf(remote.tzOffset !== undefined && remote.tzOffset !== null ? remote.tzOffset : local.tzOffset),
     settings: mergeSettings(local.settings || {}, remote.settings || {}),
     students: [],
     weeks: [],
@@ -3660,7 +3706,7 @@ function setAttendance(sid, wid, st, opts) {
   if (prev === st && had && !opts.force) return;
 
   const prevEvents = eventsOf(s, wid);
-  const rec = { s: st, t: w.date === isoOf(new Date()) ? now() : 0, u: now(), manual: true };
+  const rec = { s: st, t: w.date === todayISO() ? now() : 0, u: now(), manual: true };
   if (prevRec && prevRec.out) rec.out = prevRec.out;
   if (prevRec && prevRec.missedOverride !== null && prevRec.missedOverride !== undefined) rec.missedOverride = prevRec.missedOverride;
   if (st === 'present' && prevRec && prevRec.s === 'present' && prevRec.t) rec.t = prevRec.t;
@@ -3883,7 +3929,7 @@ function handleStudentSubmit(e) {
   const att = pastAttendanceMap();
   const allWeeks = weeksSorted();
   const latest = allWeeks.length ? allWeeks[allWeeks.length - 1] : null;
-  if (latest && $('#markPresentNow').checked) att[latest.id] = { s: 'present', t: latest.date === isoOf(new Date()) ? now() : 0, u: now(), manual: true };
+  if (latest && $('#markPresentNow').checked) att[latest.id] = { s: 'present', t: latest.date === todayISO() ? now() : 0, u: now(), manual: true };
 
   const s = {
     id: uid('stu'), serialNumber: serial,
@@ -3962,9 +4008,7 @@ function openInfo(sid) {
 let attEditSid = null, attEditWid = null, attEditStart = '';
 function hhmmOfTs(ts) {
   if (!ts) return '';
-  const d = new Date(Number(ts));
-  if (isNaN(d.getTime())) return '';
-  return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  return tzHHMM(ts);
 }
 function attEditStatus() {
   const b = $('#attEditStatusSeg button.active');
@@ -4084,8 +4128,7 @@ function handleAttEditSubmit(e) {
       const startTs = tsOfDate(w.date, attEditStart);
       if (startTs) {
         const t = startTs + Math.round(n) * 60000;
-        const d = new Date(t);
-        inHH = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+        inHH = tzHHMM(t);
       }
     } else if (missedOverride === null) {
       missedOverride = Math.round(n);
@@ -4313,8 +4356,8 @@ function handleWeekSubmit(e) {
   const t = readWeekTimes('inWeek');
   const err = validateWeekTimes(t);
   if (err) { toast(err, 'warn', { duration: 6000 }); return; }
-  const todayISO = isoOf(new Date());
-  const prevWeeks = weeksSorted().filter(w => w.date && w.date < date && w.date < todayISO);
+  const tday = todayISO();
+  const prevWeeks = weeksSorted().filter(w => w.date && w.date < date && w.date < tday);
   const filled = prevWeeks.length ? fillAbsences(prevWeeks) : 0;
   const nextNum = prevWeeks.reduce((m, w) => Math.max(m, w.weekNumber || 0), 0) + 1;
   const id = 'week_' + nextNum + '_' + now().toString(36);
@@ -4336,7 +4379,7 @@ function handleWeekSubmit(e) {
 }
 
 function openBulkWeeks() {
-  const today = isoOf(new Date());
+  const today = todayISO();
   const last = weeksSorted().slice(-1)[0];
   $('#bulkStartDate').value = last && last.date ? addDaysISO(last.date, 1) : nextThursdayISO();
   $('#bulkEndDate').value = today;
@@ -4359,15 +4402,15 @@ function handleBulkWeeksSubmit(e) {
   } : { startTime: '', p1Start: '', p1End: '', p2Start: '', p2End: '' };
 
   const dates = [];
-  const d = new Date(start + 'T12:00:00');
-  const endD = new Date(end + 'T12:00:00');
+  const d = new Date(start + 'T12:00:00Z');
+  const endD = new Date(end + 'T12:00:00Z');
   if (isNaN(d.getTime()) || isNaN(endD.getTime())) { toast('تاريخ غير صالح', 'warn'); return; }
   while (d <= endD) {
-    if (d.getDay() === 4) {
-      const iso = isoOf(d);
+    if (d.getUTCDay() === 4) {
+      const iso = d.toISOString().slice(0, 10);
       if (!existing.has(iso)) dates.push(iso);
     }
-    d.setDate(d.getDate() + 1);
+    d.setUTCDate(d.getUTCDate() + 1);
   }
   if (!dates.length) { toast('كل أسابيع هذه الفترة موجودة مسبقاً', 'warn', { duration: 5000 }); return; }
 
@@ -4388,7 +4431,7 @@ function handleBulkWeeksSubmit(e) {
   const all = state.weeks
     .filter(w => !w.deleted)
     .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-  const today = isoOf(new Date());
+  const today = todayISO();
   const newestCreated = dates[dates.length - 1];
   const filled = fillAbsences(all.filter(w => w.date && w.date < newestCreated && w.date < today));
   const todayW = all.find(w => w.date === today);
@@ -4482,7 +4525,7 @@ function exportJSON() {
     mosque: 'مسجد الصحابي الجليل النعمان بن بشير — مجلس صحيح البخاري',
     state: state
   };
-  download('نسخة-احتياطية-مجلس-البخاري-' + isoOf(new Date()) + '.json', JSON.stringify(payload, null, 2), 'application/json');
+  download('نسخة-احتياطية-مجلس-البخاري-' + todayISO() + '.json', JSON.stringify(payload, null, 2), 'application/json');
   try { localStorage.setItem(LS_LAST_EXPORT, String(now())); } catch (e) {}
   toast('تم تنزيل النسخة الاحتياطية', 'ok');
 }
@@ -4547,7 +4590,7 @@ function exportCSV() {
     rows.push([s.serialNumber, s.fullName].concat(cells)
       .concat([p, a, (studentWeeks(s).length ? Math.round(p / studentWeeks(s).length * 100) : 0) + '%', humanDur(missed * 60000)]).map(csvCell).join(','));
   });
-  download('حضور-مجلس-البخاري-' + isoOf(new Date()) + '.csv', '\uFEFF' + rows.join('\r\n'), 'text/csv;charset=utf-8');
+  download('حضور-مجلس-البخاري-' + todayISO() + '.csv', '\uFEFF' + rows.join('\r\n'), 'text/csv;charset=utf-8');
   toast('تم تصدير CSV', 'ok');
 }
 
@@ -4690,7 +4733,7 @@ function exportXLSX() {
     XLSX.utils.book_append_sheet(wb, wsDet, 'تفاصيل الفترات');
   }
 
-  XLSX.writeFile(wb, 'تفقد-مجلس-البخاري-' + isoOf(new Date()) + '.xlsx');
+  XLSX.writeFile(wb, 'تفقد-مجلس-البخاري-' + todayISO() + '.xlsx');
   toast('تم تنزيل ملف Excel (4 أوراق: الحضور، الجلسات، الأوقات، تفاصيل الفترات)', 'ok', { duration: 6000 });
 }
 
@@ -4830,7 +4873,7 @@ function printStudent() {
     '</div>' +
     '<table><thead><tr><th style="width:110px">المجلس</th><th style="width:110px">التاريخ</th><th>الحالة</th><th style="width:150px">الدخول/الخروج</th></tr></thead>' +
     '<tbody>' + rows + '</tbody></table>' +
-    '<div class="sign"><span>توقيع المشرف: ................................</span><span>طُبع في: ' + esc(isoOf(new Date())) + '</span></div>';
+    '<div class="sign"><span>توقيع المشرف: ................................</span><span>طُبع في: ' + esc(todayISO()) + '</span></div>';
 
   window.print();
 }
@@ -5957,8 +6000,7 @@ function bindEvents() {
       if (!startTs) return;
       const mins = Math.max(0, Math.min(1440, Math.round(n)));
       const t = startTs + mins * 60000;
-      const d = new Date(t);
-      $('#attEditIn').value = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+      $('#attEditIn').value = tzHHMM(t);
     });
   }
   if ($('#attEditIn')) {
