@@ -1795,7 +1795,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
       <div class="dlg-ico gold"><i class="fa-solid fa-mosque"></i></div>
       <div>
         <h3>أهلاً بك في النسخة المطوّرة</h3>
-        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.8</p>
+        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.9</p>
       </div>
     </div>
     <div class="dlg-body">
@@ -2050,7 +2050,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
 /* ============================================================
    0. ثوابت وأدوات
    ============================================================ */
-const VERSION = '3.4.8';
+const VERSION = '3.4.9';
 const LS_STATE = 'bukhari.state.v2';
 const LS_BACKUPS = 'bukhari.backups.v2';
 const LS_CLIENT = 'bukhari.clientId';
@@ -5576,7 +5576,8 @@ function postPunch(type, studentId, at, eventId) {
         action: type === 'out' ? 'checkout' : 'checkin',
         studentId: studentId,
         at: Number(at) || now(),
-        eventId: eventId || ''
+        eventId: eventId || '',
+        clientId: (state && state.clientId) || ''
       })
     }).catch(() => {});
   } catch (e) {}
