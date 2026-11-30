@@ -27,6 +27,7 @@
 
 <link rel="icon" type="image/jpeg" href="logo.jpg">
 <link rel="apple-touch-icon" href="logo.jpg">
+<link rel="manifest" href="manifest.webmanifest">
 
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
@@ -130,6 +131,14 @@ a{color:inherit}
 }
 .icon-btn:hover{background:var(--panel-2);color:var(--text);border-color:var(--line)}
 .topbar-sep{width:1px;height:20px;background:var(--line)}
+
+/* شريط حالة الاتصال — يظهر فقط عند الأوفلاين ولا يغيّر تخطيط الجدول */
+.offline-bar{display:flex;align-items:center;justify-content:center;gap:8px;padding:7px 12px;background:#3b1d09;color:#fcd34d;border-bottom:1px solid rgba(245,158,11,.35);font-size:12px;font-weight:700;text-align:center;line-height:1.5}
+.offline-bar[hidden]{display:none}
+.offline-bar i{font-size:11px;flex:none}
+.offline-bar .ob-save{color:#fbbf24;font-weight:600;font-size:11px}
+.offline-bar.flash{animation:obFlash .9s ease}
+@keyframes obFlash{0%,100%{background:#3b1d09}50%{background:#7c2d12}}
 
 /* ============================================================
    الترويسة
@@ -1076,6 +1085,12 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
 </style>
 </head>
 <body>
+
+<div id="offlineBar" class="offline-bar" role="status" aria-live="polite" hidden>
+  <i class="fa-solid fa-wifi" aria-hidden="true"></i>
+  <span>أنت غير متصل — عرض فقط</span>
+  <span class="ob-save" id="offlineSaved"></span>
+</div>
 
 <noscript>
   <div style="padding:18px;text-align:center;background:#2a1a05;color:#ffd28a;font-family:sans-serif">
@@ -2050,7 +2065,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
 /* ============================================================
    0. ثوابت وأدوات
    ============================================================ */
-const VERSION = '3.5.0';
+const VERSION = '3.6.0';
 const LS_STATE = 'bukhari.state.v2';
 const LS_BACKUPS = 'bukhari.backups.v2';
 const LS_CLIENT = 'bukhari.clientId';
@@ -2060,6 +2075,7 @@ const LS_RANGE = 'bukhari.range.v3';
 const LS_LAST_EXPORT = 'bukhari.lastExport.v3';
 const LS_WEBHOOK = 'bukhari.webhookUrl.v1';
 const LS_DIRTY = 'bukhari.dirty.v1';
+const LS_LAST_SAVE = 'bukhari.lastSave.v1';
 const MAX_BACKUPS = 2;
 const DEFAULT_WEBHOOK = 'https://script.google.com/macros/s/AKfycbznlROSbs0W-jliySIEfgNovTe2BsN2U6BBSlMvmdCz9Psm0NZ7QZ9gHFIK3IVp2IIBLQ/exec';
 /* الرابط المسموح الوحيد للشبكة. عند تغيير النشر يجب تحديث هذا السطر في الكود. */
@@ -2716,6 +2732,7 @@ function saveState(opts) {
   const json = JSON.stringify(state);
   try {
     localStorage.setItem(LS_STATE, json);
+    try { localStorage.setItem(LS_LAST_SAVE, String(now())); } catch (e2) {}
     const el = $('#lastSaveTag');
     if (el) el.textContent = hhmmss(now());
   } catch (e) {
@@ -2732,6 +2749,7 @@ function saveState(opts) {
     }
   }
   maybeLocalBackup();
+  renderNetBanner();
   if (!opts.noSync) {
     setDirty(true);
     schedulePush();
@@ -2939,6 +2957,145 @@ function fetchWithTimeout(url, opts, ms) {
   return fetch(url, Object.assign({}, opts, { signal: ctrl.signal }))
     .finally(() => clearTimeout(t));
 }
+
+/* ============================================================
+   2.5 حالة الاتصال (heartbeat) — أوفلاين للقراءة فقط
+   ============================================================ */
+const OFFLINE_EDIT_MSG = 'جهازك غير متصل بالإنترنت — لا يمكن التعديل. التعديل يحتاج اتصالاً لضبط وقت الحضور.';
+const NET_PING_TIMEOUT = 4000;
+const NET_PING_INTERVAL = 20000;
+let netOnline = (typeof navigator === 'undefined' || navigator.onLine !== false);
+let netOkAt = 0;
+let netPingPromise = null;
+let netMonitorTimer = null;
+let netRetryTimer = null;
+let netRetryDelay = 5000;
+
+function netPingUrl() {
+  const base = syncUrl();
+  if (!base) return '';
+  try {
+    const u = new URL(base, location.href);
+    u.searchParams.set('action', 'ping');
+    u.searchParams.set('_', String(now()));
+    return u.toString();
+  } catch (e) { return ''; }
+}
+
+function renderNetBanner() {
+  const bar = $('#offlineBar');
+  if (!bar) return;
+  if (netOnline) { bar.hidden = true; return; }
+  let saved = 0;
+  try { saved = Number(localStorage.getItem(LS_LAST_SAVE)) || 0; } catch (e) {}
+  if (!saved && state) saved = Number(state.updatedAt) || 0;
+  const tag = $('#offlineSaved');
+  if (tag) tag.textContent = saved ? '• آخر حفظ ' + hhmmss(saved) : '• البيانات المعروضة محفوظة على الجهاز';
+  bar.hidden = false;
+}
+
+function setNetOnline(v) {
+  netOnline = !!v;
+  if (netOnline) {
+    netOkAt = now();
+    netRetryDelay = 5000;
+    if (netRetryTimer) { clearTimeout(netRetryTimer); netRetryTimer = null; }
+  }
+  renderNetBanner();
+}
+
+/* إعادة فحص سريعة بعد الفشل — لا ننتظر دورة الفحص الطويلة */
+function scheduleNetRetry(ms) {
+  if (netRetryTimer) clearTimeout(netRetryTimer);
+  netRetryTimer = setTimeout(function () {
+    netRetryTimer = null;
+    pingServerNow();
+  }, ms || 5000);
+}
+
+function pingServerNow() {
+  if (netPingPromise) return netPingPromise;
+  if (location.protocol !== 'http:' && location.protocol !== 'https:') {
+    setNetOnline(typeof navigator === 'undefined' || navigator.onLine !== false);
+    return Promise.resolve(netOnline);
+  }
+  const url = netPingUrl();
+  if (!url) {
+    setNetOnline(typeof navigator === 'undefined' || navigator.onLine !== false);
+    return Promise.resolve(netOnline);
+  }
+  let ctrl = null;
+  try { if (typeof AbortController !== 'undefined') ctrl = new AbortController(); } catch (e) {}
+  let timer = null;
+  const opts = { mode: 'no-cors', cache: 'no-store', method: 'GET' };
+  if (ctrl) {
+    opts.signal = ctrl.signal;
+    timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, NET_PING_TIMEOUT);
+  }
+  netPingPromise = fetch(url, opts)
+    .then(function () { return true; })
+    .catch(function () { return false; })
+    .then(function (ok) {
+      if (timer) clearTimeout(timer);
+      netPingPromise = null;
+      setNetOnline(ok);
+      if (!ok) {
+        scheduleNetRetry(netRetryDelay);
+        netRetryDelay = Math.min(NET_PING_INTERVAL, netRetryDelay * 2);
+      }
+      return ok;
+    });
+  return netPingPromise;
+}
+
+function startNetMonitor() {
+  renderNetBanner();
+  pingServerNow();
+  if (netMonitorTimer) clearInterval(netMonitorTimer);
+  if (netRetryTimer) { clearTimeout(netRetryTimer); netRetryTimer = null; }
+  netMonitorTimer = setInterval(function () {
+    if (document.visibilityState === 'visible') pingServerNow();
+  }, NET_PING_INTERVAL);
+}
+
+function editingBlocked() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    if (netOnline) setNetOnline(false);
+    return true;
+  }
+  return !netOnline;
+}
+
+function blockOfflineEdit() {
+  toast(OFFLINE_EDIT_MSG, 'error', { duration: 8000 });
+  const bar = $('#offlineBar');
+  if (bar) {
+    bar.hidden = false;
+    bar.classList.remove('flash');
+    void bar.offsetWidth;
+    bar.classList.add('flash');
+    setTimeout(function () { bar.classList.remove('flash'); }, 1000);
+  }
+  if (!netPingPromise) pingServerNow();
+  return false;
+}
+
+/* يُستدعى قبل أي تعديل على البيانات. true = مسموح */
+function guardEdit() {
+  if (editingBlocked()) return blockOfflineEdit();
+  // فحص خفيف بالخلفية إن مضى وقت طويل على آخر نجاح
+  if (!netPingPromise && now() - netOkAt > NET_PING_INTERVAL * 1.5) pingServerNow();
+  return true;
+}
+
+/* كل إجراءات الواجهة التي تعدّل البيانات — تُرفض عند الأوفلاين قبل التنفيذ */
+const MUTATING_ACTIONS = {
+  att: 1, deleteWeek: 1, toggleWeekLock: 1, editWeekTime: 1, editAtt: 1,
+  editStudent: 1, deleteStudent: 1, openAddStudent: 1, addAnother: 1,
+  openNewWeek: 1, openBulkWeeks: 1, openImport: 1, importJson: 1, doImport: 1,
+  saveSettings: 1, saveSyncKey: 1, wipeData: 1, qrManualSubmit: 1, ckSubmit: 1,
+  fillAll: 1
+};
 
 /* هل الحالة القادمة من الخادم تحتوي كل تعديلاتنا المحلية؟ (لقطة وقت الإرسال) */
 function stateIncludesLocal(remote, snapshot) {
@@ -3730,6 +3887,7 @@ function weekLockedMsg(w) {
 }
 function setAttendance(sid, wid, st, opts) {
   opts = opts || {};
+  if (!guardEdit()) return;
   const s = getStudent(sid);
   const w = getWeek(wid);
   if (!s || !w) return;
@@ -3845,6 +4003,7 @@ function addPunchLocal(s, wid, type, at, eventId) {
 }
 
 function undoLast() {
+  if (!guardEdit()) return;
   const e = undoStack.pop();
   if (!e) { toast('لا يوجد إجراء للتراجع عنه', 'warn'); return; }
   if (e.type === 'att') {
@@ -3883,6 +4042,7 @@ function undoLast() {
 }
 
 function quickAction(status) {
+  if (!guardEdit()) return;
   const inp = $('#quickInput');
   const raw = normAr(inp.value);
   const nums = raw.split(/[^0-9]+/).filter(Boolean).map(n => parseInt(n, 10));
@@ -3915,6 +4075,7 @@ function quickAction(status) {
    8. الطلاب
    ============================================================ */
 function openStudentModal(sid) {
+  if (!guardEdit()) return;
   const s = sid ? getStudent(sid) : null;
   $('#studentForm').reset();
   $('#markPresentNow').checked = true;
@@ -3939,6 +4100,7 @@ function openStudentModal(sid) {
 
 function handleStudentSubmit(e) {
   e.preventDefault();
+  if (!guardEdit()) return;
   const sid = $('#studentForm').dataset.sid || '';
   const fullName = $('#inStudentName').value.trim().replace(/\s+/g, ' ');
   if (!fullName) { toast('اكتب الاسم الكامل', 'warn'); return; }
@@ -4082,6 +4244,7 @@ function attEditPreview(s, w) {
   }
 }
 function openAttEdit(sid, wid) {
+  if (!guardEdit()) return;
   const s = getStudent(sid);
   const w = getWeek(wid);
   if (!s || !w) { toast('تعذر فتح السجل', 'warn'); return; }
@@ -4119,6 +4282,7 @@ function setAttLate(n) {
 }
 function handleAttEditSubmit(e) {
   e.preventDefault();
+  if (!guardEdit()) return;
   const s = getStudent(attEditSid);
   const w = getWeek(attEditWid);
   if (!s || !w) return;
@@ -4214,6 +4378,7 @@ function handleAttEditSubmit(e) {
 }
 
 function deleteStudent(sid) {
+  if (!guardEdit()) return;
   const s = getStudent(sid);
   if (!s) return;
   confirmDialog({
@@ -4223,6 +4388,7 @@ function deleteStudent(sid) {
     okText: 'حذف نهائي',
     danger: true,
     onOk: () => {
+      if (!guardEdit()) return;
       s.deleted = true;
       s.updatedAt = now();
       pushUndo({ type: 'student-delete', sid: sid });
@@ -4269,6 +4435,7 @@ function applyWeekTimes(w, t) {
 }
 
 function openWeekModal() {
+  if (!guardEdit()) return;
   const all = weeksSorted();
   const nextNum = all.reduce((m, w) => Math.max(m, w.weekNumber || 0), 0) + 1;
   const last = all.length ? all[all.length - 1] : null;
@@ -4281,6 +4448,7 @@ function openWeekModal() {
 let weekLockId = null, weekLockMode = 'lock';
 
 function openWeekLock(wid) {
+  if (!guardEdit()) return;
   const w = getWeek(wid);
   if (!w) return;
   weekLockId = w.id;
@@ -4302,6 +4470,7 @@ function openWeekLock(wid) {
 
 async function handleWeekLockSubmit(e) {
   e.preventDefault();
+  if (!guardEdit()) return;
   const w = getWeek(weekLockId);
   if (!w) return;
   if (weekLockMode === 'lock') {
@@ -4340,6 +4509,7 @@ async function handleWeekLockSubmit(e) {
 let editWeekId = null;
 
 function openWeekEdit(wid) {
+  if (!guardEdit()) return;
   const w = (wid && getWeek(wid)) || activeWeek();
   if (!w) { toast('لا يوجد أسبوع لتعديله', 'warn'); return; }
   if (w.locked) { weekLockedMsg(w); return; }
@@ -4354,6 +4524,7 @@ function openWeekEdit(wid) {
 
 function handleWeekEditSubmit(e) {
   e.preventDefault();
+  if (!guardEdit()) return;
   const w = getWeek(editWeekId);
   if (!w) return;
   if (w.locked) { closeModal('modalWeekEdit'); weekLockedMsg(w); return; }
@@ -4381,6 +4552,7 @@ function handleWeekEditSubmit(e) {
 
 function handleWeekSubmit(e) {
   e.preventDefault();
+  if (!guardEdit()) return;
   const label = $('#inWeekLabel').value.trim();
   const date = $('#inWeekDate').value;
   if (!label || !date) { toast('أدخل العنوان والتاريخ', 'warn'); return; }
@@ -4414,6 +4586,7 @@ function handleWeekSubmit(e) {
 }
 
 function openBulkWeeks() {
+  if (!guardEdit()) return;
   const today = todayISO();
   const last = weeksSorted().slice(-1)[0];
   $('#bulkStartDate').value = last && last.date ? addDaysISO(last.date, 1) : nextThursdayISO();
@@ -4424,6 +4597,7 @@ function openBulkWeeks() {
 
 function handleBulkWeeksSubmit(e) {
   e.preventDefault();
+  if (!guardEdit()) return;
   const start = $('#bulkStartDate').value;
   const end = $('#bulkEndDate').value;
   if (!start || !end) { toast('حدد تاريخ البداية والنهاية', 'warn'); return; }
@@ -4496,7 +4670,8 @@ function fillAbsences(weeksArr) {
   return changed;
 }
 
-function deleteWeek(wid) {  const w = getWeek(wid);
+function deleteWeek(wid) {  if (!guardEdit()) return;
+  const w = getWeek(wid);
   if (!w) return;
   if (w.locked) { weekLockedMsg(w); return; }
   if (weeksSorted().length <= 1) { toast('لا يمكن حذف الأسبوع الوحيد', 'warn'); return; }
@@ -4508,6 +4683,7 @@ function deleteWeek(wid) {  const w = getWeek(wid);
     okText: 'حذف الأسبوع',
     danger: true,
     onOk: () => {
+      if (!guardEdit()) return;
       w.deleted = true;
       w.updatedAt = now();
       pushUndo({ type: 'week-delete', wid: wid });
@@ -4522,6 +4698,7 @@ function deleteWeek(wid) {  const w = getWeek(wid);
 }
 
 function fillAllPast() {
+  if (!guardEdit()) return;
   const wk = activeWeek();
   const all = weeksSorted();
   if (!all.length) { toast('لا توجد أسابيع', 'warn'); return; }
@@ -4533,6 +4710,7 @@ function fillAllPast() {
     body: 'كل من لم يُسجَّل حضوره في هذه الأسابيع سيُحسب غائباً ✗. الطلاب الذين انضموا بعد الأسبوع لا يُحتسبون. لا يمكن التراجع دفعة واحدة، لكن يمكنك تعديل أي خلية يدوياً.',
     okText: 'تأكيد الملء',
     onOk: () => {
+      if (!guardEdit()) return;
       const n = fillAbsences(target);
       saveState(); render();
       closeModal('modalSettings');
@@ -4571,6 +4749,7 @@ function importJSON() {
 }
 
 function handleJSONFile(file) {
+  if (!guardEdit()) return;
   if (!file) return;
   const reader = new FileReader();
   reader.onload = function (ev) {
@@ -4585,6 +4764,7 @@ function handleJSONFile(file) {
         okText: 'استعادة',
         danger: true,
         onOk: () => {
+          if (!guardEdit()) return;
           state = createInitialWeek(migrate(incoming));
           initActiveWeek();
           saveState();
@@ -4802,6 +4982,7 @@ function handleExcelFile(file) {
 }
 
 function doImport() {
+  if (!guardEdit()) return;
   const txt = $('#bulkText').value.trim();
   if (!txt) { toast('الصق الأسماء أو ارفع ملفاً أولاً', 'warn'); return; }
   const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -4962,6 +5143,7 @@ function getBackups() {
 }
 
 function saveSettings() {
+  if (!guardEdit()) return;
   const url = $('#inWebhook').value.trim();
   if (url && !allowedWebhook(url)) {
     toast('الرابط غير مسموح — استخدم رابط النشر الحالي فقط', 'error', { duration: 6000 });
@@ -4981,6 +5163,7 @@ function saveSettings() {
 }
 
 function wipeData() {
+  if (!guardEdit()) return;
   confirmDialog({
     title: 'مسح كل البيانات',
     sub: 'هذا الجهاز فقط',
@@ -4988,6 +5171,7 @@ function wipeData() {
     okText: 'مسح نهائي',
     danger: true,
     onOk: () => {
+      if (!guardEdit()) return;
       try {
         localStorage.removeItem(LS_STATE);
         localStorage.removeItem(LS_BACKUPS);
@@ -5274,6 +5458,7 @@ function handleQrCode(text) {
 }
 
 function markFromScanner(s) {
+  if (!guardEdit()) return;
   const wk = activeWeek();
   if (!wk) return;
   const prev = recStatus(s.attendance ? s.attendance[wk.id] : null);
@@ -5619,6 +5804,7 @@ function postPunch(type, studentId, at, eventId) {
 }
 
 function ckSubmit() {
+  if (!guardEdit()) return;
   if (!ckSelectedId || !ckFilteredIds.has(ckSelectedId)) {
     ckSelectedId = null;
     setCkSubmitState();
@@ -5903,6 +6089,7 @@ function genSyncKey() {
 }
 
 function saveSyncKey() {
+  if (!guardEdit()) return;
   const inp = $('#inSyncKey');
   if (!inp) return;
   const v = (inp.value || '').trim();
@@ -5926,6 +6113,7 @@ function bindEvents() {
     const el = e.target.closest('[data-action]');
     if (!el) return;
     const a = el.dataset.action;
+    if (MUTATING_ACTIONS[a] && !guardEdit()) return;
 
     switch (a) {
       case 'filter': setFilter(el.dataset.filter); break;
@@ -6122,6 +6310,14 @@ function bindEvents() {
   window.addEventListener('offline', function () {
     toast('لا يوجد اتصال — ستبقى البيانات محفوظة على الجهاز', 'warn');
   });
+  window.addEventListener('online', function () { pingServerNow(); });
+  window.addEventListener('offline', function () {
+    netOnline = false;
+    renderNetBanner();
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') pingServerNow();
+  });
 }
 
 function switchTab(name) {
@@ -6151,6 +6347,7 @@ async function init() {
   $('#clientTag').textContent = state.clientId;
   bindEvents();
   render();
+  startNetMonitor();
   startPolling();
   setInterval(renderWeekClock, 30000);
   handleDeepLink();
@@ -6210,6 +6407,21 @@ async function init() {
 
 document.addEventListener('DOMContentLoaded', init);
 })();
+</script>
+<script>
+  /* تسجيل Service Worker — فقط عبر https أو localhost، وليس file:// */
+  (function () {
+    try {
+      if (!('serviceWorker' in navigator)) return;
+      var h = location.hostname;
+      if (location.protocol !== 'https:' && h !== 'localhost' && h !== '127.0.0.1') return;
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function (e) {
+          console.warn('تعذر تسجيل عامل الخدمة', e);
+        });
+      });
+    } catch (e) {}
+  })();
 </script>
 </body>
 </html>
