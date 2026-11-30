@@ -19,7 +19,6 @@
         }
       }
     } catch (e) {}
-    if (/[?&]gate=1(&|$)/.test(location.search)) document.documentElement.classList.add('gate-mode');
   })();
 </script>
 <meta name="description" content="نظام تفقد وحضور مجلس رواية صحيح البخاري — مسجد الصحابي الجليل النعمان بن بشير رضي الله عنه">
@@ -572,38 +571,6 @@ pre.code{
 .foot code{font-family:ui-monospace,monospace;direction:ltr;color:var(--muted);font-size:10px;background:rgba(255,255,255,.04);padding:1px 6px;border-radius:5px}
 
 /* ============================================================
-   مسح QR
-   ============================================================ */
-.qr-body{display:flex;flex-direction:column;gap:10px}
-.qr-video-wrap{
-  position:relative;border-radius:14px;overflow:hidden;background:#000;
-  aspect-ratio:4/3;display:grid;place-items:center;border:1px solid var(--line);
-}
-.qr-video-wrap video{width:100%;height:100%;object-fit:cover;background:#000}
-.qr-frame{
-  position:absolute;inset:14%;border:2px solid rgba(52,211,153,.9);border-radius:18px;
-  box-shadow:0 0 0 999px rgba(0,0,0,.38);pointer-events:none;
-}
-.qr-frame::after{
-  content:"";position:absolute;inset-inline:8%;height:2px;top:6%;
-  background:linear-gradient(90deg,transparent,#34d399,transparent);
-  animation:qrscan 2.2s linear infinite;
-}
-@keyframes qrscan{0%{top:6%}100%{top:94%}}
-.qr-status{font-size:12px;color:var(--muted);text-align:center;min-height:18px;line-height:1.5}
-.qr-status.ok{color:var(--em-2);font-weight:800}
-.qr-status.err{color:#fca5a5;font-weight:800}
-.qr-code-box{
-  display:grid;place-items:center;background:#fff;padding:12px;border-radius:16px;
-  width:max-content;margin:0 auto;min-height:234px;min-width:234px;
-}
-.qr-code-box img,.qr-code-box canvas{display:block;border-radius:6px}
-.qr-student-link{
-  font-size:10px;direction:ltr;color:var(--muted-2);word-break:break-all;
-  background:#07100d;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-top:8px;
-}
-
-/* ============================================================
    قفل لوحة الإدارة
    ============================================================ */
 .lock-screen{
@@ -624,64 +591,8 @@ pre.code{
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 
 /* ============================================================
-   شاشة تسجيل الحضور عند الباب (QR واحد)
+   شارات الفترات
    ============================================================ */
-#checkinView{min-height:100dvh;padding:18px;display:flex;align-items:center;justify-content:center}
-html.gate-mode .topbar,html.gate-mode .hero,html.gate-mode main{display:none!important}
-html.gate-mode #checkinView{display:flex!important}
-body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display:none!important}
-.checkin-card{
-  width:100%;max-width:470px;background:linear-gradient(180deg,#101b17,#0a1210);
-  border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 30px 80px -30px rgba(0,0,0,.95);
-}
-.ck-head{display:flex;gap:12px;align-items:center;margin-bottom:16px}
-.ck-logo{width:62px;height:62px;border-radius:50%;background:#fff;object-fit:contain;border:2px solid var(--gold);padding:2px;flex:none}
-.checkin-card h1{font-size:20px;margin:0;color:#fff;font-weight:900}
-.ck-session{font-size:11.5px;color:var(--muted);margin:4px 0 0;line-height:1.5}
-.ck-results{display:flex;flex-direction:column;gap:5px;margin:8px 0;max-height:250px;overflow:auto}
-.ck-result{
-  display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid var(--line);
-  border-radius:11px;background:#07100d;text-align:start;transition:.13s;color:var(--text);
-}
-.ck-result:hover,.ck-result.sel{border-color:var(--em);background:rgba(16,185,129,.09)}
-.ck-result .num{
-  width:34px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none;
-  background:#0b1411;border:1px solid rgba(212,175,55,.35);color:var(--gold-2);font-weight:900;font-size:11.5px;
-}
-.ck-result .nm{font-weight:800;color:#fff;font-size:13px;line-height:1.3;display:block}
-.ck-result .meta{font-size:10px;color:var(--muted-2);display:block}
-.ck-result .tag{margin-inline-start:auto;flex:none}
-.ck-loading{text-align:center;font-size:12px;color:var(--muted);padding:18px 0}
-.ck-loading i{color:var(--em-2);margin-inline-end:5px}
-.ck-success-ico{
-  width:66px;height:66px;border-radius:50%;background:rgba(16,185,129,.14);color:var(--em-2);
-  display:grid;place-items:center;font-size:30px;margin:4px auto 10px;border:1px solid rgba(16,185,129,.4);
-}
-#ckSuccess{text-align:center}
-#ckSuccess h2{font-size:19px;color:#fff;margin:0 0 6px}
-.ck-success-name{font-size:17px;font-weight:900;color:var(--em-2);margin:0 0 12px}
-.ck-foot{text-align:center;font-size:10px;color:var(--muted-2);margin:14px 0 0}
-.ck-action-title{text-align:center;font-size:12px;font-weight:800;color:var(--muted);margin:0 0 9px}
-.ck-action-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.ck-choice{
-  display:flex;align-items:center;gap:10px;padding:14px 12px;border-radius:14px;
-  border:1px solid var(--line);background:#07100d;color:var(--text);text-align:start;transition:.14s;
-}
-.ck-choice:hover{transform:translateY(-1px)}
-.ck-choice i{font-size:21px;flex:none}
-.ck-choice b{display:block;font-size:13.5px;color:#fff;line-height:1.3}
-.ck-choice small{display:block;font-size:10px;color:var(--muted-2);margin-top:2px}
-.ck-choice.in{border-color:rgba(16,185,129,.45);background:linear-gradient(180deg,rgba(16,185,129,.12),#07100d)}
-.ck-choice.in i{color:var(--em-2)}
-.ck-choice.out{border-color:rgba(239,68,68,.4);background:linear-gradient(180deg,rgba(239,68,68,.09),#07100d)}
-.ck-choice.out i{color:#f87171}
-.ck-mode-bar{
-  display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:11px;margin-bottom:10px;
-  font-size:12px;font-weight:800;border:1px solid var(--line);background:#07100d;
-}
-.ck-mode-bar.in{border-color:rgba(16,185,129,.45);color:var(--em-2)}
-.ck-mode-bar.out{border-color:rgba(239,68,68,.4);color:#f87171}
-.ck-mode-bar small{font-weight:600;color:var(--muted-2);margin-inline-start:auto;font-size:10px}
 .pp-wrap{display:inline-flex;gap:3px;flex-wrap:wrap;justify-content:center;margin-top:3px}
 .pp{
   display:inline-flex;align-items:center;gap:2px;font-size:9px;font-weight:800;line-height:1;
@@ -696,22 +607,6 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
 #printArea .p-badges .pp{color:#111;border-color:#999;background:#f5f5f5}
 #printArea .p-badges .pp.on{color:#0b6b29;border-color:#0b6b29}
 #printArea .p-badges .pp.off{color:#a11;border-color:#a11}
-@media (max-width:480px){
-  .ck-action-grid{grid-template-columns:1fr}
-  .ck-choice{padding:12px}
-}
-
-/* ملصق الطباعة */
-@page poster{size:A4 portrait;margin:10mm}
-#printArea .poster{text-align:center;color:#000;font-family:'Tajawal',sans-serif;padding:6mm;page:poster}
-#printArea .poster .p-logo{width:26mm;height:26mm;object-fit:contain;border-radius:50%;border:2px solid #0b6b29;padding:2mm;margin:0 auto 4mm}
-#printArea .poster h1{font-size:24pt;color:#0b6b29;margin:0 0 2mm}
-#printArea .poster .p-sub{font-size:11pt;color:#333;margin:0 0 6mm}
-#printArea .poster .p-qr{width:75mm;height:75mm;margin:0 auto 4mm;display:grid;place-items:center;border:3px solid #0b6b29;border-radius:6mm;padding:4mm;background:#fff}
-#printArea .poster .p-qr canvas,#printArea .poster .p-qr img{width:100%!important;height:100%!important}
-#printArea .poster .p-cta{font-size:18pt;font-weight:900;color:#0b6b29;margin:0 0 2mm}
-#printArea .poster .p-url{font-size:9pt;color:#555;direction:ltr;word-break:break-all}
-#printArea .poster .p-when{font-size:11pt;color:#333;margin-top:4mm}
 
 /* ============================================================
    الطباعة
@@ -773,7 +668,6 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
   .cards-grid{padding:9px;grid-template-columns:1fr}
   .dlg-foot{flex-direction:column-reverse}
   .lbl-print,.lbl-imp,.lbl-exp{display:none}
-  .lbl-qr{display:none}
   .topbar-inner{min-height:44px}
   .inp{font-size:16px}
   .quick-num{letter-spacing:1px}
@@ -1050,12 +944,6 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
   .foot strong{color:#c9c9c9}
   .foot code{background:#1a1a1a;color:var(--muted);border-radius:5px}
 
-  /* QR */
-  .qr-video-wrap{border-color:var(--line);border-radius:12px}
-  .qr-frame{border-color:var(--em-2);border-radius:14px}
-  .qr-code-box{background:#fff;border-radius:12px}
-  .qr-student-link{background:#1a1a1a;border-color:var(--line);border-radius:8px}
-
   /* lock screen */
   .lock-screen{background:#0c0c0c}
   .lock-card{background:var(--panel);border-color:var(--line);border-radius:18px;box-shadow:0 24px 64px -24px #000}
@@ -1063,19 +951,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
   .lock-card h2{color:#fafafa}
   .lock-sub{color:var(--muted)}
 
-  /* gate */
-  .checkin-card{background:var(--panel);border-color:var(--line);border-radius:18px;box-shadow:0 24px 64px -24px #000}
-  .ck-logo{border-color:var(--line)}
-  .checkin-card h1{color:#fafafa}
-  .ck-session{color:var(--muted)}
-  .ck-result{background:#1a1a1a;border-color:var(--line);border-radius:10px}
-  .ck-result:hover,.ck-result.sel{background:#242424;border-color:var(--line-2)}
-  .ck-result .num{background:#111;border-color:var(--line);color:#c9c9c9;border-radius:7px}
-  .ck-result .nm{color:#fafafa}
-  .ck-choice{background:#1a1a1a;border-color:var(--line);border-radius:12px}
-  .ck-choice.in{background:rgba(35,134,54,.1);border-color:rgba(63,185,80,.4)}
-  .ck-choice.out{background:rgba(248,81,73,.08);border-color:rgba(248,81,73,.35)}
-  .ck-mode-bar{background:#1a1a1a;border-color:var(--line);border-radius:10px}
+  /* period badges */
   .pp{background:#1a1a1a;border-color:var(--line);border-radius:6px}
   .pp.on{color:#7ee787;border-color:rgba(63,185,80,.4);background:rgba(35,134,54,.14)}
   .pp.off{color:#ff7b72;border-color:rgba(248,81,73,.3);background:rgba(248,81,73,.08)}
@@ -1109,75 +985,9 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
       <i class="fa-solid fa-lock-open"></i>دخول
     </button>
     <p id="lockError" class="lock-error"></p>
-    <p class="note" style="margin-top:10px">مفتاح الإدارة طويل ويُدار من المطوّر، ولا يُطلب في صفحة تسجيل الحضور QR.</p>
+    <p class="note" style="margin-top:10px">مفتاح الإدارة طويل ويُدار من المطوّر، ويُطلب مرة واحدة على كل جهاز جديد.</p>
   </div>
 </div>
-
-<!-- ======================= شاشة تسجيل الحضور (QR الباب) ======================= -->
-<section id="checkinView" class="hidden" aria-label="تسجيل الحضور">
-  <div class="checkin-card">
-    <div class="ck-head">
-      <img src="logo.jpg" alt="شعار المسجد" class="ck-logo" onerror="this.style.display='none'">
-      <div>
-        <p class="eyebrow" style="margin:0 0 4px"><i class="fa-solid fa-mosque"></i> مسجد النعمان بن بشير</p>
-        <h1>تسجيل الدخول والخروج</h1>
-        <p class="ck-session" id="ckSession">—</p>
-      </div>
-    </div>
-
-    <div id="ckLoading" class="ck-loading"><i class="fa-solid fa-spinner fa-spin"></i> جارٍ تحميل قائمة الطلاب…</div>
-
-    <div id="ckError" class="box danger hidden">
-      <div class="box-title" style="color:#fca5a5"><i class="fa-solid fa-triangle-exclamation"></i> تعذر تحميل القائمة</div>
-      <p class="note" style="margin:0 0 8px">تأكد من الاتصال بالإنترنت ثم أعد المحاولة.</p>
-      <button class="btn btn-ghost btn-sm" data-action="ckRetry"><i class="fa-solid fa-rotate"></i>إعادة المحاولة</button>
-    </div>
-
-    <div id="ckAction" class="ck-action">
-      <p class="ck-action-title">اختر نوع التسجيل</p>
-      <div class="ck-action-grid">
-        <button type="button" class="ck-choice in" data-action="ckMode" data-mode="in">
-          <i class="fa-solid fa-right-to-bracket"></i>
-          <span><b>تسجيل الدخول</b><small>عند دخولك إلى المجلس</small></span>
-        </button>
-        <button type="button" class="ck-choice out" data-action="ckMode" data-mode="out">
-          <i class="fa-solid fa-right-from-bracket"></i>
-          <span><b>تسجيل الخروج</b><small>عند مغادرتك المجلس</small></span>
-        </button>
-      </div>
-      <p class="note" style="text-align:center;margin:10px 0 0">اختر أولاً نوع الحركة، ثم اكتب اسمك أو رقمك.</p>
-    </div>
-
-    <div id="ckForm" class="hidden">
-      <div class="ck-mode-bar" id="ckModeBar"></div>
-      <label class="lbl" for="ckInput">اكتب اسمك أو رقمك</label>
-      <div class="input-wrap">
-        <i class="fa-solid fa-user"></i>
-        <input id="ckInput" class="inp inp-search" autocomplete="off" placeholder="مثال: محمد أو 12">
-      </div>
-      <div id="ckResults" class="ck-results"></div>
-      <p class="note" id="ckHint">اختر اسمك من القائمة ثم اضغط «إرسال».</p>
-      <button class="btn btn-primary btn-block" id="ckSubmit" data-action="ckSubmit" disabled style="margin-top:8px">
-        <i class="fa-solid fa-paper-plane"></i><span id="ckSubmitText">إرسال</span>
-      </button>
-      <button type="button" class="btn btn-ghost btn-block" data-action="ckBack" style="margin-top:6px">
-        <i class="fa-solid fa-arrow-right"></i>تغيير نوع التسجيل
-      </button>
-    </div>
-
-    <div id="ckSuccess" class="hidden">
-      <div class="ck-success-ico"><i class="fa-solid fa-circle-check"></i></div>
-      <h2 id="ckSuccessTitle">تم تسجيل الحضور ✓</h2>
-      <p class="ck-success-name" id="ckSuccessName">—</p>
-      <div class="box" id="ckSuccessMeta" style="text-align:start"></div>
-      <button class="btn btn-ghost btn-block" data-action="ckAgain" style="margin-top:10px">
-        <i class="fa-solid fa-user-plus"></i>تسجيل شخص آخر
-      </button>
-    </div>
-
-    <p class="ck-foot">مجلس رواية صحيح البخاري — كل يوم خميس</p>
-  </div>
-</section>
 
 <!-- ======================= الشريط العلوي ======================= -->
 <div class="topbar">
@@ -1313,12 +1123,6 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
         <i class="fa-regular fa-clock"></i>
         <span id="weekClockText">—</span>
       </button>
-      <button class="btn btn-ghost btn-sm" data-action="openScanner" title="تسجيل الحضور بمسح رمز QR">
-        <i class="fa-solid fa-qrcode" style="color:#34d399"></i><span class="lbl-qr">مسح QR</span>
-      </button>
-      <button class="btn btn-gold btn-sm" data-action="openPoster" title="ملصق QR لتسجيل الحضور عند الباب">
-        <i class="fa-solid fa-print"></i><span class="lbl-qr">ملصق QR</span>
-      </button>
 
       <div class="seg" id="filterSeg" role="group" aria-label="تصفية الحضور">
         <button data-action="filter" data-filter="all" class="active">الكل <span class="n" id="fAllN">0</span></button>
@@ -1401,7 +1205,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
     <div class="cinfo">
       <span>الجهاز: <code id="clientTag">—</code></span>
       <span>•</span>
-      <span>الإصدار <code id="verTag">2.0.0</code></span>
+      <span>الإصدار <code id="verTag">4.0.0</code></span>
     </div>
   </footer>
 </main>
@@ -1491,7 +1295,6 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
       <div class="hist" id="infoHistory"></div>
     </div>
     <div class="dlg-foot">
-      <button class="btn btn-primary" data-action="studentQR"><i class="fa-solid fa-qrcode"></i>رمز QR</button>
       <button class="btn btn-gold" data-action="printStudent"><i class="fa-solid fa-print"></i>طباعة</button>
       <button class="btn btn-ghost" data-action="editStudent" id="infoEditBtn"><i class="fa-solid fa-pen-to-square"></i>تعديل</button>
       <button class="btn btn-danger" data-action="deleteStudent" id="infoDeleteBtn"><i class="fa-solid fa-trash"></i>حذف</button>
@@ -1706,7 +1509,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
           </div>
           <div class="box">
             <div class="box-title"><i class="fa-solid fa-key"></i>مفتاح المزامنة (حماية الشيت)</div>
-            <p class="note" style="margin-top:0">إذا فعّلته، لن يقبل الشيت أي تعديل من جهاز لا يملك نفس المفتاح. صفحة QR لا تحتاجه.</p>
+            <p class="note" style="margin-top:0">إذا فعّلته، لن يقبل الشيت أي تعديل من جهاز لا يملك نفس المفتاح. كل أجهزة المشرفين تحتاج المفتاح نفسه.</p>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               <input class="inp" id="inSyncKey" dir="ltr" placeholder="bk_..." style="flex:1;min-width:150px" autocomplete="off">
               <button class="btn btn-ghost btn-sm" data-action="genSyncKey"><i class="fa-solid fa-wand-magic-sparkles"></i>توليد</button>
@@ -1763,7 +1566,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
       <div class="tab-pane" id="tab-security">
         <div class="box" style="margin-bottom:10px">
           <div class="box-title"><i class="fa-solid fa-lock"></i>مفتاح الإدارة</div>
-          <p class="note" style="margin-top:0">مفتاح طويل وسري يُطلب على أي جهاز جديد قبل فتح لوحة الإدارة. صفحة تسجيل الحضور QR <b>لا تتأثر</b>.</p>
+          <p class="note" style="margin-top:0">مفتاح طويل وسري يُطلب على أي جهاز جديد قبل فتح لوحة الإدارة. لا يمكن الوصول إلى الجدول أو الحضور بدونه.</p>
           <div class="badge-line" style="margin-bottom:8px"><i class="fa-solid fa-lock" style="color:#34d399"></i> مفتاح الإدارة مفعّل على كل الأجهزة</div>
           <button class="btn btn-ghost btn-sm" data-action="lockNow"><i class="fa-solid fa-lock"></i>اقفل الآن</button>
           <p class="note" style="margin:8px 0 0">لتدوير المفتاح أو تغييره، تواصل مع المطوّر — يُحدَّث على الخادم فقط.</p>
@@ -1786,7 +1589,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
           <div style="font-size:11px;color:var(--muted);line-height:1.8">
             معرّف الجهاز: <code id="clientIdTag" dir="ltr">—</code><br>
             آخر حفظ محلي: <span id="lastSaveTag">—</span><br>
-            الإصدار: <span id="verTag2">2.0.0</span>
+            الإصدار: <span id="verTag2">4.0.0</span>
           </div>
         </div>
         <div class="box danger">
@@ -1810,7 +1613,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
       <div class="dlg-ico gold"><i class="fa-solid fa-mosque"></i></div>
       <div>
         <h3>أهلاً بك في النسخة المطوّرة</h3>
-        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 3.4.9</p>
+        <p>نظام تفقد مجلس صحيح البخاري — الإصدار 4.0.0</p>
       </div>
     </div>
     <div class="dlg-body">
@@ -1823,6 +1626,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
             <li>وقت تسجيل كل حضور + وقت بدء كل مجلس (من البداية / دقائق التأخير).</li>
             <li>تعديل السجل يحدد الحالة صريحاً (حاضر/غائب/لم يُسجَّل) دون تحويل الغائب إلى حاضر، والأسابيع المولَّدة الجديدة فقط تُرقَّم.</li>
             <li>نسخ احتياطي واستعادة، حذف وتراجع، وتقارير قابلة للطباعة.</li>
+            <li>الحضور يُسجَّل من لوحة الإدارة فقط (الجدول أو البطاقات).</li>
           </ul>
         </div>
         <div class="box warn">
@@ -1957,85 +1761,6 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
   </div>
 </div>
 
-<!-- ======================= مودال: مسح QR ======================= -->
-<div class="modal" id="modalQR" role="dialog" aria-modal="true">
-  <div class="dialog" style="max-width:460px">
-    <div class="dlg-head">
-      <div class="dlg-ico"><i class="fa-solid fa-qrcode"></i></div>
-      <div>
-        <h3>مسح رمز QR</h3>
-        <p id="qrWeekLabel">—</p>
-      </div>
-      <button class="dlg-close" data-action="closeModal" data-modal="modalQR"><i class="fa-solid fa-xmark"></i></button>
-    </div>
-    <div class="dlg-body">
-      <div class="qr-body">
-        <div class="qr-video-wrap">
-          <video id="qrVideo" playsinline autoplay muted></video>
-          <canvas id="qrCanvas" style="display:none"></canvas>
-          <div class="qr-frame" aria-hidden="true"></div>
-        </div>
-        <div class="qr-status" id="qrStatus">جارٍ تشغيل الكاميرا…</div>
-        <div id="qrLast"></div>
-        <div class="box">
-          <label class="lbl" for="qrManual">أو أدخل رقم الطالب (إذا تعذّرت الكاميرا)</label>
-          <div style="display:flex;gap:6px">
-            <input class="inp" id="qrManual" inputmode="numeric" autocomplete="off" placeholder="مثال: 12">
-            <button class="btn btn-primary" data-action="qrManualSubmit"><i class="fa-solid fa-check"></i>حاضر</button>
-          </div>
-        </div>
-        <div class="note" id="qrCounter">لم يُسجَّل أحد بعد في هذه الجلسة</div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ======================= مودال: رمز QR للطالب ======================= -->
-<div class="modal" id="modalStudentQR" role="dialog" aria-modal="true">
-  <div class="dialog" style="max-width:380px">
-    <div class="dlg-head">
-      <div class="dlg-ico gold"><i class="fa-solid fa-qrcode"></i></div>
-      <div style="min-width:0">
-        <h3 id="qrStudentName">—</h3>
-        <p id="qrStudentSub">—</p>
-      </div>
-      <button class="dlg-close" data-action="closeModal" data-modal="modalStudentQR"><i class="fa-solid fa-xmark"></i></button>
-    </div>
-    <div class="dlg-body" style="text-align:center">
-      <div class="qr-code-box" id="qrCodeBox"></div>
-      <p class="note" style="margin-top:10px">امسح الرمز من زر «مسح QR» لتسجيل الحضور، أو افتح الرابط على جوال الطالب للتسجيل الذاتي.</p>
-      <div class="qr-student-link" id="qrStudentLink" dir="ltr">—</div>
-      <div style="display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap">
-        <button class="btn btn-ghost btn-sm" data-action="copyQR"><i class="fa-regular fa-copy"></i>نسخ الرابط</button>
-        <button class="btn btn-ghost btn-sm" data-action="downloadQR"><i class="fa-solid fa-download"></i>حفظ الصورة</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ======================= مودال: ملصق QR للحضور ======================= -->
-<div class="modal" id="modalPoster" role="dialog" aria-modal="true">
-  <div class="dialog" style="max-width:420px">
-    <div class="dlg-head">
-      <div class="dlg-ico gold"><i class="fa-solid fa-qrcode"></i></div>
-      <div>
-        <h3>ملصق QR للحضور</h3>
-        <p>اطبعه وعلّقه عند مدخل المجلس</p>
-      </div>
-      <button class="dlg-close" data-action="closeModal" data-modal="modalPoster"><i class="fa-solid fa-xmark"></i></button>
-    </div>
-    <div class="dlg-body" style="text-align:center">
-      <div class="qr-code-box" id="posterQR"></div>
-      <p class="note">امسح الرمز ← اختر دخول أو خروج ← اكتب اسمك أو رقمك ← إرسال.</p>
-      <div class="qr-student-link" id="posterLink" dir="ltr">—</div>
-      <div style="display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap">
-        <button class="btn btn-primary btn-sm" data-action="printPoster"><i class="fa-solid fa-print"></i>طباعة الملصق</button>
-        <button class="btn btn-ghost btn-sm" data-action="downloadPoster"><i class="fa-solid fa-download"></i>حفظ الصورة</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- ======================= مودال: تأكيد ======================= -->
 <div class="modal" id="modalConfirm" role="dialog" aria-modal="true">
   <div class="dialog" style="max-width:420px">
@@ -2055,8 +1780,6 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
 <div id="toastHost" aria-live="polite"></div>
 <div id="printArea"></div>
 
-<script src="vendor/qrcode.min.js" defer></script>
-<script src="vendor/jsQR.js" defer></script>
 <script src="vendor/xlsx.full.min.js" defer></script>
 <script>
 (function () {
@@ -2065,7 +1788,7 @@ body.checkin-mode .topbar,body.checkin-mode .hero,body.checkin-mode main{display
 /* ============================================================
    0. ثوابت وأدوات
    ============================================================ */
-const VERSION = '3.6.0';
+const VERSION = '4.0.0';
 const LS_STATE = 'bukhari.state.v2';
 const LS_BACKUPS = 'bukhari.backups.v2';
 const LS_CLIENT = 'bukhari.clientId';
@@ -2529,7 +2252,6 @@ function addDaysISO(iso, days) {
    ============================================================ */
 let state = null;
 let activeWeekId = null;
-let checkinMode = false;
 let prefs = { mode: 'table', filter: 'all', query: '', range: 12 };
 let undoStack = [];
 let currentInfoId = null;
@@ -2703,7 +2425,7 @@ function normalizeAttendance(att) {
 function loadState() {
   let raw = null;
   try { raw = localStorage.getItem(LS_STATE); } catch (e) {}
-  const finish = (s) => checkinMode ? s : createInitialWeek(s);
+  const finish = (s) => createInitialWeek(s);
   if (!raw) return finish(defaultState());
   try {
     return finish(migrate(JSON.parse(raw)));
@@ -3093,7 +2815,7 @@ const MUTATING_ACTIONS = {
   att: 1, deleteWeek: 1, toggleWeekLock: 1, editWeekTime: 1, editAtt: 1,
   editStudent: 1, deleteStudent: 1, openAddStudent: 1, addAnother: 1,
   openNewWeek: 1, openBulkWeeks: 1, openImport: 1, importJson: 1, doImport: 1,
-  saveSettings: 1, saveSyncKey: 1, wipeData: 1, qrManualSubmit: 1, ckSubmit: 1,
+  saveSettings: 1, saveSyncKey: 1, wipeData: 1,
   fillAll: 1
 };
 
@@ -3178,7 +2900,7 @@ function schedulePushRetry() {
 async function pushState(manual) {
   const url = syncUrl();
   if (!url) { if (manual) toast('المزامنة موقوفة — الرابط غير محدد', 'warn'); return false; }
-  if (!checkinMode && !savedAdminTokenOk()) {
+  if (!savedAdminTokenOk()) {
     if (manual) toast('أدخل مفتاح الإدارة أولاً', 'warn');
     return false;
   }
@@ -3526,7 +3248,6 @@ function render() {
     renderTable();
   }
   renderSyncUI();
-  if (checkinMode) renderCheckin();
 }
 
 function renderStats(wk) {
@@ -3934,72 +3655,6 @@ function setAttendance(sid, wid, st, opts) {
       action: opts.noUndo ? null : { label: 'تراجع', fn: undoLast }
     });
   }
-}
-
-function addPunchLocal(s, wid, type, at, eventId) {
-  const w = getWeek(wid);
-  if (!s || !w) return { ok: false, error: 'no-target' };
-  if (w.locked) return { ok: false, error: 'week-locked', week: w };
-  const t = Number(at) || now();
-  if (!s.events) s.events = {};
-  let arr = eventsOf(s, wid).slice();
-  let open = openEntryOf(arr);
-  const prev = recOf(s.attendance ? s.attendance[wid] : null);
-  const newId = eventId || uid('ev');
-
-  if (type === 'in') {
-    if (open) {
-      if (!prev || prev.s !== 'present') {
-        s.attendance[wid] = { s: 'present', t: open.t, u: now(), manual: false };
-        s.updatedAt = now();
-      }
-      return { ok: true, already: true, mode: 'in', at: open.t, student: s, week: w };
-    }
-    if (!arr.length && prev && prev.s === 'present' && prev.t) {
-      arr.push({ id: 'ev_legacy_' + prev.t, type: 'in', t: prev.t });
-      s.events[wid] = arr;
-      s.updatedAt = now();
-      return { ok: true, already: true, mode: 'in', at: prev.t, student: s, week: w };
-    }
-    arr.push({ id: newId, type: 'in', t: t });
-    const rec = prev && prev.s === 'present' ? prev : { s: 'present', t: t, u: now() };
-    rec.s = 'present';
-    rec.t = rec.t ? Math.min(rec.t, t) : t;
-    rec.u = now();
-    rec.manual = false;
-    s.attendance[wid] = rec;
-  } else {
-    if (!open) {
-      if (!arr.length && prev && prev.s === 'present' && prev.t) {
-        arr.push({ id: 'ev_legacy_' + prev.t, type: 'in', t: prev.t });
-        open = arr[0];
-      } else {
-        const last = arr.length ? arr[arr.length - 1] : null;
-        if (last && last.type === 'out') {
-          if (!prev || prev.s !== 'present') {
-            const firstIn = arr.find(e => e.type === 'in');
-            s.attendance[wid] = { s: 'present', t: firstIn ? firstIn.t : last.t, out: last.t, u: now(), manual: false };
-            s.updatedAt = now();
-          }
-          return { ok: true, already: true, mode: 'out', at: last.t, student: s, week: w };
-        }
-        return { ok: false, error: 'no-checkin', student: s, week: w };
-      }
-    }
-    arr.push({ id: newId, type: 'out', t: t });
-    const rec = prev || { s: 'present', t: open.t, u: now() };
-    rec.s = 'present';
-    if (!rec.t) rec.t = open.t;
-    rec.out = t;
-    rec.u = now();
-    rec.manual = false;
-    s.attendance[wid] = rec;
-  }
-
-  s.events[wid] = arr.sort((a, b) => a.t - b.t || (a.type === 'in' ? -1 : 1));
-  s.updatedAt = now();
-  if (w.isDefault) { w.isDefault = false; w.updatedAt = now(); }
-  return { ok: true, mode: type, at: t, already: false, student: s, week: w };
 }
 
 function undoLast() {
@@ -5200,11 +4855,9 @@ function openModal(id) {
 }
 function closeModal(id) {
   $('#' + id).classList.remove('open');
-  if (id === 'modalQR') stopCamera();
   if (!$('.modal.open')) document.body.style.overflow = '';
 }
 function closeAllModals() {
-  stopCamera();
   $$('.modal.open').forEach(m => m.classList.remove('open'));
   document.body.style.overflow = '';
 }
@@ -5261,700 +4914,7 @@ function resetFilters() {
 }
 
 /* ============================================================
-   13.5 مسح QR والتسجيل الذاتي
-   ============================================================ */
-const QR_FALLBACK_BASE = 'https://masjed-alnuman.github.io/saheh-albukhari/';
-let qrStream = null;
-let qrCamGen = 0;
-let qrRaf = null;
-let qrScanning = false;
-let qrLastCode = '';
-let qrLastAt = 0;
-let qrSessionCount = 0;
-let audioCtx = null;
-let qrCurrentStudent = null;
-let pendingQr = null;
-
-function qrTokenOf(s) {
-  let h = 2166136261;
-  const str = 'bukhari|' + s.id;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return 'q' + ((h >>> 0).toString(36));
-}
-function qrBaseUrl() {
-  if (/^https?:/.test(location.origin)) {
-    return location.origin + location.pathname.replace(/[^/]*$/, '');
-  }
-  return QR_FALLBACK_BASE;
-}
-function qrLinkOf(s) {
-  return qrBaseUrl() + '?qr=' + qrTokenOf(s);
-}
-
-function parseScanText(text) {
-  const s = String(text == null ? '' : text).trim();
-  if (!s) return '';
-  try {
-    const u = new URL(s);
-    const q = u.searchParams.get('qr') || u.searchParams.get('num');
-    if (q) return q;
-  } catch (e) {}
-  const m = s.match(/BKH[\s:_-]*([A-Za-z0-9]+)/i);
-  if (m) return m[1];
-  return s;
-}
-
-function findStudentByCode(raw) {
-  if (!raw) return null;
-  const r = String(raw).trim();
-  if (/^\d+$/.test(r)) {
-    const n = parseInt(r, 10);
-    return studentsSorted().find(s => s.serialNumber === n) || null;
-  }
-  const tok = r.replace(/^q/i, '');
-  return studentsSorted().find(s => qrTokenOf(s).slice(1) === tok) || null;
-}
-
-function setQRStatus(text, kind) {
-  const el = $('#qrStatus');
-  if (!el) return;
-  el.textContent = text;
-  el.className = 'qr-status' + (kind ? ' ' + kind : '');
-}
-
-function beep(ok) {
-  try {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.type = 'sine';
-    o.frequency.value = ok ? 880 : 220;
-    g.gain.value = 0.05;
-    o.connect(g);
-    g.connect(audioCtx.destination);
-    o.start();
-    o.stop(audioCtx.currentTime + (ok ? 0.12 : 0.2));
-  } catch (e) {}
-}
-
-async function openScanner() {
-  const wk = activeWeek();
-  if (!wk) { toast('أضف أسبوعاً أولاً', 'warn'); return; }
-  qrSessionCount = 0;
-  qrLastCode = '';
-  qrLastAt = 0;
-  $('#qrWeekLabel').textContent = wk.label + ' — ' + prettyDate(wk.date) + (wk.startTime ? ' • البدء ' + fmtTime12(wk.startTime) : '');
-  $('#qrLast').innerHTML = '';
-  $('#qrCounter').textContent = 'لم يُسجَّل أحد بعد في هذه الجلسة';
-  $('#qrManual').value = '';
-  setQRStatus('جارٍ تشغيل الكاميرا…');
-  openModal('modalQR');
-  await startCamera();
-}
-
-function qrModalOpen() {
-  const m = $('#modalQR');
-  return !!(m && m.classList.contains('open'));
-}
-
-async function startCamera() {
-  const video = $('#qrVideo');
-  if (!video) return;
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    setQRStatus('المتصفح لا يدعم الكاميرا — استخدم الإدخال اليدوي', 'err');
-    return;
-  }
-  if (qrStream) return;
-  const gen = ++qrCamGen;
-  const alive = function () { return gen === qrCamGen && qrModalOpen(); };
-  let stream = null;
-  const release = function () {
-    const s = stream;
-    stream = null;
-    if (!s) return;
-    s.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
-    if (qrStream === s) qrStream = null;
-    if (video.srcObject === s) video.srcObject = null;
-  };
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' } },
-      audio: false
-    });
-    if (!alive()) { release(); return; }
-    qrStream = stream;
-    video.srcObject = stream;
-    await video.play();
-    if (!alive()) {
-      qrScanning = false;
-      if (qrRaf) { cancelAnimationFrame(qrRaf); qrRaf = null; }
-      release();
-      return;
-    }
-    setQRStatus('وجّه الكاميرا نحو رمز QR');
-    qrScanning = true;
-    qrLoop();
-  } catch (e) {
-    release();
-    if (!alive()) return;
-    const msg = e && e.name === 'NotAllowedError'
-      ? 'تم رفض إذن الكاميرا — اسمح بالوصول من إعدادات المتصفح'
-      : e && e.name === 'NotFoundError'
-        ? 'لا توجد كاميرا على هذا الجهاز — استخدم الإدخال اليدوي'
-        : 'تعذر تشغيل الكاميرا — استخدم الإدخال اليدوي';
-    setQRStatus(msg, 'err');
-  }
-}
-
-function stopCamera() {
-  qrCamGen++;
-  qrScanning = false;
-  if (qrRaf) { cancelAnimationFrame(qrRaf); qrRaf = null; }
-  if (qrStream) {
-    qrStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
-    qrStream = null;
-  }
-  const v = $('#qrVideo');
-  if (v) v.srcObject = null;
-}
-
-function qrLoop() {
-  if (!qrScanning) return;
-  const video = $('#qrVideo');
-  const canvas = $('#qrCanvas');
-  if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA) {
-    const w = video.videoWidth;
-    const h = video.videoHeight;
-    if (w && h) {
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      ctx.drawImage(video, 0, 0, w, h);
-      if (typeof jsQR === 'function') {
-        const img = ctx.getImageData(0, 0, w, h);
-        const code = jsQR(img.data, w, h, { inversionAttempts: 'dontInvert' });
-        if (code && code.data) handleQrCode(code.data);
-      }
-    }
-  }
-  qrRaf = requestAnimationFrame(qrLoop);
-}
-
-function handleQrCode(text) {
-  const t = now();
-  if (text === qrLastCode && t - qrLastAt < 3000) return;
-  qrLastCode = text;
-  qrLastAt = t;
-  const s = findStudentByCode(parseScanText(text));
-  if (!s) {
-    setQRStatus('رمز غير معروف — تأكد أنه رمز أحد طلاب المجلس', 'err');
-    beep(false);
-    return;
-  }
-  markFromScanner(s);
-}
-
-function markFromScanner(s) {
-  if (!guardEdit()) return;
-  const wk = activeWeek();
-  if (!wk) return;
-  const prev = recStatus(s.attendance ? s.attendance[wk.id] : null);
-  if (prev === 'present') {
-    const tm = attTiming(s, wk);
-    setQRStatus('#' + s.serialNumber + ' ' + s.fullName + ' — مسجَّل مسبقاً' + (tm ? ' (' + tm.text + ')' : ''), 'ok');
-    beep(false);
-    return;
-  }
-  setAttendance(s.id, wk.id, 'present', { silent: true });
-  const tm = attTiming(s, wk);
-  qrSessionCount++;
-  $('#qrCounter').textContent = 'تم تسجيل ' + qrSessionCount + ' في هذه الجلسة';
-  setQRStatus('✓ ' + s.fullName + ' — ' + (tm ? tm.text : 'حاضر'), 'ok');
-  $('#qrLast').innerHTML =
-    '<div class="box" style="border-color:rgba(16,185,129,.45)">' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
-        '<strong style="color:#fff">#' + s.serialNumber + ' ' + esc(s.fullName) + '</strong>' +
-        '<span class="tag p">حاضر</span>' +
-      '</div>' +
-      '<div class="note" style="margin-top:4px">' + esc(tm ? tm.title : '') + '</div>' +
-    '</div>';
-  beep(true);
-  try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
-}
-
-function qrManualSubmit() {
-  const input = $('#qrManual');
-  const v = input.value.trim();
-  if (!v) { toast('اكتب رقم الطالب أولاً', 'warn'); return; }
-  const s = findStudentByCode(parseScanText(v));
-  if (!s) {
-    setQRStatus('لا يوجد طالب بهذا الرقم: ' + v, 'err');
-    beep(false);
-    return;
-  }
-  markFromScanner(s);
-  input.value = '';
-  input.focus();
-}
-
-function openStudentQR(sid) {
-  const s = getStudent(sid || currentInfoId);
-  if (!s) { toast('اختر طالباً أولاً', 'warn'); return; }
-  qrCurrentStudent = s;
-  const link = qrLinkOf(s);
-  $('#qrStudentName').textContent = s.fullName;
-  $('#qrStudentSub').textContent = '#' + s.serialNumber + ' • ' + qrTokenOf(s);
-  $('#qrStudentLink').textContent = link;
-  const box = $('#qrCodeBox');
-  box.innerHTML = '';
-  if (typeof QRCode === 'undefined') {
-    box.innerHTML = '<p class="note" style="color:#333">تعذر تحميل مكتبة QR — تحقق من الاتصال</p>';
-  } else {
-    new QRCode(box, {
-      text: link,
-      width: 210,
-      height: 210,
-      correctLevel: QRCode.CorrectLevel.M,
-      colorDark: '#000000',
-      colorLight: '#ffffff'
-    });
-  }
-  openModal('modalStudentQR');
-}
-
-function copyQRLink() {
-  const link = qrCurrentStudent ? qrLinkOf(qrCurrentStudent) : '';
-  if (!link) return;
-  const ok = () => toast('تم نسخ الرابط', 'ok');
-  const fallback = () => {
-    const ta = document.createElement('textarea');
-    ta.value = link;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); ok(); }
-    catch (e) { toast('تعذر النسخ', 'warn'); }
-    ta.remove();
-  };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(link).then(ok).catch(fallback);
-  } else fallback();
-}
-
-function downloadQR() {
-  const canvas = $('#qrCodeBox canvas');
-  if (!canvas || !qrCurrentStudent) { toast('لا توجد صورة لحفظها', 'warn'); return; }
-  const a = document.createElement('a');
-  a.href = canvas.toDataURL('image/png');
-  a.download = 'QR-' + qrCurrentStudent.serialNumber + '.png';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
-
-function handleDeepLink() {
-  let q = '';
-  try {
-    const p = new URLSearchParams(location.search);
-    q = p.get('qr') || p.get('num') || '';
-    if (!q) return;
-    history.replaceState({}, '', location.pathname);
-  } catch (e) { return; }
-  pendingQr = q;
-  tryDeepLink(0);
-}
-
-function tryDeepLink(attempt) {
-  if (!pendingQr) return;
-  const s = findStudentByCode(parseScanText(pendingQr));
-  if (!s) {
-    if (attempt < 12) { setTimeout(() => tryDeepLink(attempt + 1), 1000); return; }
-    pendingQr = null;
-    toast('رمز QR غير معروف — تأكد من الرابط', 'error', { duration: 7000 });
-    return;
-  }
-  const wk = activeWeek();
-  if (!wk) { pendingQr = null; toast('لا يوجد خميس مسجّل بعد', 'warn'); return; }
-  const prev = recStatus(s.attendance ? s.attendance[wk.id] : null);
-  if (prev === 'present') {
-    pendingQr = null;
-    toast('حضورك مسجّل مسبقاً في ' + wk.label, 'ok', { duration: 6000 });
-    return;
-  }
-  pendingQr = null;
-  confirmDialog({
-    title: 'تسجيل الحضور',
-    sub: '#' + s.serialNumber + ' • ' + s.fullName,
-    body: 'هل تريد تسجيل حضورك في ' + wk.label + ' (' + prettyDate(wk.date) + ')؟',
-    okText: 'تسجيل الحضور',
-    onOk: function () {
-      setAttendance(s.id, wk.id, 'present', { silent: true });
-      const tm = attTiming(s, wk);
-      toast('تم تسجيل حضورك ✓' + (tm ? ' — ' + tm.text : ''), 'ok', { duration: 8000 });
-    }
-  });
-}
-
-/* ============================================================
-   13.6 تسجيل الحضور عند الباب (QR واحد)
-   ============================================================ */
-let ckSelectedId = null;
-let ckFilteredIds = new Set();
-let ckDone = false;
-let ckMode = null;
-
-function initCheckin() {
-  document.documentElement.classList.add('gate-mode');
-  document.body.classList.add('checkin-mode');
-  const v = $('#checkinView');
-  if (v) v.classList.remove('hidden');
-  ckMode = null;
-  ckDone = false;
-  const action = $('#ckAction');
-  const form = $('#ckForm');
-  const success = $('#ckSuccess');
-  if (action) action.classList.remove('hidden');
-  if (form) form.classList.add('hidden');
-  if (success) success.classList.add('hidden');
-  updateCheckinSession();
-  renderCheckin();
-  setTimeout(function () {
-    if (!ckDone && !studentsSorted().length) {
-      const loading = $('#ckLoading');
-      if (loading) loading.classList.add('hidden');
-      const err = $('#ckError');
-      if (err) err.classList.remove('hidden');
-      if (form) form.classList.add('hidden');
-      if (action) action.classList.add('hidden');
-    }
-  }, 7000);
-}
-
-function updateCheckinSession() {
-  const el = $('#ckSession');
-  if (!el) return;
-  const wk = latestWeek();
-  if (!wk) { el.textContent = 'لم يبدأ المجلس بعد'; return; }
-  const ph = phaseOfWeek(wk);
-  const phaseTxt = ph
-    ? (ph.key === 'p1' ? ' • الفترة الأولى' : ph.key === 'p2' ? ' • الفترة الثانية' : ' • ' + ph.label)
-    : (wk.startTime ? ' • البدء ' + fmtTime12(wk.startTime) : '');
-  el.textContent = wk.label + ' • ' + prettyDate(wk.date) + phaseTxt + (wk.locked ? ' • مقفل' : '');
-}
-
-function renderCheckin() {
-  if (!checkinMode) return;
-  updateCheckinSession();
-  if (ckDone) return;
-  const total = studentsSorted().length;
-  const loading = $('#ckLoading');
-  const form = $('#ckForm');
-  const action = $('#ckAction');
-  const err = $('#ckError');
-  if (!total) {
-    if (loading) loading.classList.remove('hidden');
-    if (form) form.classList.add('hidden');
-    if (action) action.classList.add('hidden');
-    return;
-  }
-  if (loading) loading.classList.add('hidden');
-  if (err) err.classList.add('hidden');
-  if (ckMode) {
-    if (action) action.classList.add('hidden');
-    if (form) form.classList.remove('hidden');
-    ckSetModeUI();
-  } else {
-    if (action) action.classList.remove('hidden');
-    if (form) form.classList.add('hidden');
-  }
-  renderCkResults();
-}
-
-function ckSetModeUI() {
-  const bar = $('#ckModeBar');
-  if (bar) {
-    const inMode = ckMode === 'in';
-    bar.className = 'ck-mode-bar ' + (inMode ? 'in' : 'out');
-    bar.innerHTML = '<i class="fa-solid ' + (inMode ? 'fa-right-to-bracket' : 'fa-right-from-bracket') + '"></i>' +
-      '<span>' + (inMode ? 'تسجيل الدخول' : 'تسجيل الخروج') + '</span>' +
-      '<small>' + (inMode ? 'عند دخولك إلى المجلس' : 'عند مغادرتك المجلس') + '</small>';
-  }
-  const st = $('#ckSubmitText');
-  if (st) st.textContent = ckMode === 'in' ? 'تسجيل الدخول' : 'تسجيل الخروج';
-  const hint = $('#ckHint');
-  if (hint) hint.textContent = ckMode === 'in'
-    ? 'اختر اسمك من القائمة ثم اضغط «تسجيل الدخول».'
-    : 'اختر اسمك من القائمة ثم اضغط «تسجيل الخروج».';
-}
-
-function ckChoose(mode) {
-  ckMode = mode === 'out' ? 'out' : 'in';
-  ckDone = false;
-  ckSelectedId = null;
-  ckFilteredIds = new Set();
-  const inp = $('#ckInput');
-  if (inp) inp.value = '';
-  const box = $('#ckResults');
-  if (box) box.innerHTML = '';
-  const action = $('#ckAction');
-  const form = $('#ckForm');
-  if (action) action.classList.add('hidden');
-  if (form) form.classList.remove('hidden');
-  ckSetModeUI();
-  setCkSubmitState();
-  if (inp) inp.focus();
-}
-
-function ckBack() {
-  ckMode = null;
-  ckDone = false;
-  ckSelectedId = null;
-  ckFilteredIds = new Set();
-  const inp = $('#ckInput');
-  if (inp) inp.value = '';
-  const box = $('#ckResults');
-  if (box) box.innerHTML = '';
-  const action = $('#ckAction');
-  const form = $('#ckForm');
-  if (action) action.classList.remove('hidden');
-  if (form) form.classList.add('hidden');
-  setCkSubmitState();
-}
-
-function renderCkResults() {
-  const box = $('#ckResults');
-  if (!box) return;
-  const q = normAr($('#ckInput').value || '');
-  if (!q) {
-    box.innerHTML = '';
-    ckSelectedId = null;
-    ckFilteredIds = new Set();
-    setCkSubmitState();
-    return;
-  }
-  let list = studentsSorted();
-  if (/^\d+$/.test(q)) {
-    list = list.filter(s => String(s.serialNumber).startsWith(q));
-  } else {
-    const words = q.split(' ').filter(Boolean);
-    list = list.filter(s => {
-      const hay = normAr(s.serialNumber + ' ' + s.fullName);
-      return words.every(w => hay.indexOf(w) !== -1);
-    });
-  }
-  list = list.slice(0, 8);
-  if (!list.length) {
-    box.innerHTML = '<div class="note" style="text-align:center;padding:8px">لا توجد نتيجة — جرّب اسمك الأول أو رقمك.</div>';
-    ckSelectedId = null;
-    ckFilteredIds = new Set();
-    setCkSubmitState();
-    return;
-  }
-  ckFilteredIds = new Set(list.map(s => s.id));
-  // الاختيار السابق لا يبقى صالحاً إن لم يعد ضمن النتائج المعروضة
-  if (ckSelectedId && !ckFilteredIds.has(ckSelectedId)) ckSelectedId = null;
-  if (list.length === 1) ckSelectedId = list[0].id;
-  const wk = latestWeek();
-  box.innerHTML = list.map(s => {
-    const open = wk ? openEntryOf(eventsOf(s, wk.id)) : null;
-    const st = wk ? recStatus(s.attendance ? s.attendance[wk.id] : null) : 'pending';
-    let tag = '';
-    if (open) tag = '<span class="tag p">داخل ✓</span>';
-    else if (st === 'present') tag = '<span class="tag p">مسجّل ✓</span>';
-    return '<button type="button" class="ck-result' + (s.id === ckSelectedId ? ' sel' : '') + '" data-action="ckPick" data-sid="' + esc(s.id) + '">' +
-      '<span class="num">#' + s.serialNumber + '</span>' +
-      '<span style="min-width:0"><span class="nm">' + esc(s.fullName) + '</span></span>' +
-      tag + '</button>';
-  }).join('');
-  setCkSubmitState();
-}
-
-function setCkSubmitState() {
-  const b = $('#ckSubmit');
-  if (b) b.disabled = !ckSelectedId || !ckMode;
-}
-
-function ckPick(sid) {
-  ckSelectedId = sid;
-  renderCkResults();
-}
-
-function postPunch(type, studentId, at, eventId) {
-  const url = syncUrl();
-  if (!url) return;
-  if (!allowedWebhook(url)) return;
-  try {
-    fetch(url, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        action: type === 'out' ? 'checkout' : 'checkin',
-        studentId: studentId,
-        at: Number(at) || now(),
-        eventId: eventId || '',
-        clientId: (state && state.clientId) || ''
-      })
-    }).catch(() => {});
-  } catch (e) {}
-}
-
-function ckSubmit() {
-  if (!guardEdit()) return;
-  if (!ckSelectedId || !ckFilteredIds.has(ckSelectedId)) {
-    ckSelectedId = null;
-    setCkSubmitState();
-    toast('اختر اسمك من القائمة أولاً', 'warn');
-    return;
-  }
-  const s = getStudent(ckSelectedId);
-  if (!s || !ckFilteredIds.has(s.id)) {
-    ckSelectedId = null;
-    setCkSubmitState();
-    toast('اختر اسمك من القائمة أولاً', 'warn');
-    return;
-  }
-  if (!ckMode) { toast('اختر نوع التسجيل أولاً', 'warn'); return; }
-  const wk = latestWeek();
-  if (!wk) { toast('لا يوجد مجلس مسجّل بعد — راجع المشرف', 'warn'); return; }
-  if (wk.locked) { toast('هذا الأسبوع مقفل — التسجيل متوقف، راجع المشرف', 'warn', { duration: 7000 }); return; }
-
-  const at = now();
-  const evId = uid('ev');
-  const r = addPunchLocal(s, wk.id, ckMode, at, evId);
-  if (!r.ok) {
-    toast('ما لقيت تسجيل دخول مفتوح لهذا الطالب. سجّل الدخول أولاً أو راجع المشرف.', 'warn', { duration: 7000 });
-    return;
-  }
-
-  ckDone = true;
-  postPunch(ckMode, s.id, r.already ? r.at : at, evId);
-  saveState({ noSync: true });
-
-  const ph = phaseAtTs(wk, r.at);
-  const ws = weekStats(s, wk);
-  const badges = periodBadgesHTML(ws);
-  const when = fmtTs(r.at);
-  const inMode = ckMode === 'in';
-  const title = r.already
-    ? (inMode ? 'أنت مسجّل دخول مسبقاً' : 'أنت مسجّل خروج مسبقاً')
-    : (inMode ? 'تم تسجيل الدخول ✓' : 'تم تسجيل الخروج ✓');
-
-  let extraRows = '';
-  if (!inMode) {
-    const evs = eventsOf(s, wk.id);
-    let lastIn = 0;
-    evs.forEach(e => { if (e.type === 'in' && e.t <= r.at) lastIn = e.t; });
-    if (lastIn) {
-      extraRows += '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span style="color:var(--muted)">مدة البقاء</span><b>' + esc(humanDur(r.at - lastIn)) + '</b></div>';
-    }
-  }
-  if (ph) {
-    extraRows += '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span style="color:var(--muted)">الفترة</span><b>' + esc(ph.label) + ' • ' + esc(ph.detail) + '</b></div>';
-  }
-  if (badges) {
-    extraRows += '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span style="color:var(--muted)">الفترتان</span><b>' + badges + (ws && !ws.unknown ? ' <span style="color:#fbbf24">' + esc(missedText(ws)) + '</span>' : '') + '</b></div>';
-  }
-
-  $('#ckForm').classList.add('hidden');
-  $('#ckAction').classList.add('hidden');
-  $('#ckLoading').classList.add('hidden');
-  $('#ckError').classList.add('hidden');
-  $('#ckSuccess').classList.remove('hidden');
-  $('#ckSuccessTitle').textContent = title;
-  $('#ckSuccessName').textContent = s.fullName + ' — #' + s.serialNumber;
-  $('#ckSuccessMeta').innerHTML =
-    '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0"><span style="color:var(--muted)">المجلس</span><b>' + esc(wk.label) + '</b></div>' +
-    '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span style="color:var(--muted)">التاريخ</span><b>' + esc(prettyDate(wk.date)) + '</b></div>' +
-    '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span style="color:var(--muted)">نوع الحركة</span><b>' + (inMode ? 'دخول' : 'خروج') + '</b></div>' +
-    '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span style="color:var(--muted)">وقت التسجيل</span><b>' + esc(when) + '</b></div>' +
-    extraRows;
-}
-
-function ckAgain() {
-  ckDone = false;
-  ckSelectedId = null;
-  ckFilteredIds = new Set();
-  ckMode = null;
-  const inp = $('#ckInput');
-  if (inp) inp.value = '';
-  const box = $('#ckResults');
-  if (box) box.innerHTML = '';
-  $('#ckSuccess').classList.add('hidden');
-  $('#ckForm').classList.add('hidden');
-  $('#ckAction').classList.remove('hidden');
-  setCkSubmitState();
-  renderCheckin();
-}
-
-function ckRetry() {
-  $('#ckError').classList.add('hidden');
-  $('#ckLoading').classList.remove('hidden');
-  pullState(true);
-  setTimeout(function () {
-    renderCheckin();
-    if (!studentsSorted().length) {
-      $('#ckLoading').classList.add('hidden');
-      $('#ckError').classList.remove('hidden');
-    }
-  }, 3000);
-}
-
-/* ---------- ملصق QR للحضور ---------- */
-function posterLink() {
-  return qrBaseUrl() + '?gate=1';
-}
-
-function openPoster() {
-  const link = posterLink();
-  $('#posterLink').textContent = link;
-  const box = $('#posterQR');
-  box.innerHTML = '';
-  if (typeof QRCode === 'undefined') {
-    box.innerHTML = '<p class="note" style="color:#333">تعذر تحميل مكتبة QR — تحقق من الاتصال</p>';
-  } else {
-    new QRCode(box, { text: link, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
-  }
-  openModal('modalPoster');
-}
-
-function printPoster() {
-  const link = posterLink();
-  $('#printArea').innerHTML =
-    '<div class="poster">' +
-      '<img class="p-logo" src="logo.jpg" alt="">' +
-      '<h1>مجلس رواية صحيح البخاري</h1>' +
-      '<p class="p-sub">مسجد الصحابي الجليل النعمان بن بشير رضي الله عنه — كل يوم خميس</p>' +
-      '<div class="p-qr" id="posterPrintQR"></div>' +
-      '<p class="p-cta">امسح الرمز لتسجيل الدخول والخروج</p>' +
-      '<p class="p-url">' + esc(link) + '</p>' +
-      '<p class="p-when">امسح ← اختر دخول أو خروج ← اكتب اسمك</p>' +
-    '</div>';
-  if (typeof QRCode !== 'undefined') {
-    new QRCode(document.getElementById('posterPrintQR'), {
-      text: link, width: 420, height: 420, correctLevel: QRCode.CorrectLevel.M
-    });
-  }
-  setTimeout(function () { window.print(); }, 200);
-}
-
-function downloadPoster() {
-  const canvas = $('#posterQR canvas');
-  if (!canvas) { toast('لا توجد صورة لحفظها', 'warn'); return; }
-  const a = document.createElement('a');
-  a.href = canvas.toDataURL('image/png');
-  a.download = 'QR-الحضور.png';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
-
-/* ============================================================
-   13.7 مفتاح الإدارة (لا يشمل صفحة QR)
+   13.5 مفتاح الإدارة
    ============================================================ */
 const LS_ADMIN_HASH = 'bukhari.adminTokenHash.v2';
 const SS_ADMIN_UNLOCK = 'bukhari.adminUnlocked.v2';
@@ -6005,7 +4965,6 @@ function verifyAdminToken(url, hash) {
 }
 
 function showLock() {
-  if (checkinMode) return;
   if (adminSessionUnlocked()) return;
   const el = $('#lockScreen');
   if (!el) return;
@@ -6163,20 +5122,6 @@ function bindEvents() {
       case 'lockNow': lockNow(); break;
       case 'genSyncKey': genSyncKey(); break;
       case 'saveSyncKey': saveSyncKey(); break;
-      case 'openScanner': openScanner(); break;
-      case 'qrManualSubmit': qrManualSubmit(); break;
-      case 'studentQR': openStudentQR(currentInfoId); break;
-      case 'copyQR': copyQRLink(); break;
-      case 'downloadQR': downloadQR(); break;
-      case 'ckPick': ckPick(el.dataset.sid); break;
-      case 'ckMode': ckChoose(el.dataset.mode); break;
-      case 'ckBack': ckBack(); break;
-      case 'ckSubmit': ckSubmit(); break;
-      case 'ckAgain': ckAgain(); break;
-      case 'ckRetry': ckRetry(); break;
-      case 'openPoster': openPoster(); break;
-      case 'printPoster': printPoster(); break;
-      case 'downloadPoster': downloadPoster(); break;
       case 'welcomeSettings':
         closeModal('modalWelcome');
         openSettings();
@@ -6247,13 +5192,6 @@ function bindEvents() {
     quickAction('present');
   });
   $('#quickAbsentBtn').addEventListener('click', function () { quickAction('absent'); });
-  $('#qrManual').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); qrManualSubmit(); }
-  });
-  $('#ckInput').addEventListener('input', renderCkResults);
-  $('#ckInput').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); if (ckSelectedId) ckSubmit(); }
-  });
   const lockPin = $('#lockPin');
   if (lockPin) {
     lockPin.addEventListener('keydown', function (e) {
@@ -6301,7 +5239,6 @@ function bindEvents() {
       if (syncSt.pendingPush || isDirty() || syncSt.nextPollAt) retrySyncNow();
       else pullState(false);
     }
-    if (document.visibilityState === 'hidden') stopCamera();
   });
 
   window.addEventListener('online', function () {
@@ -6335,10 +5272,6 @@ async function init() {
     const savedRange = localStorage.getItem(LS_RANGE);
     if (savedRange !== null) prefs.range = Number(savedRange) || 0;
   } catch (e) {}
-  try {
-    const p = new URLSearchParams(location.search);
-    checkinMode = p.get('gate') === '1';
-  } catch (e) {}
   clearLegacyAdminSecrets();
   state = loadState();
   initActiveWeek();
@@ -6350,7 +5283,6 @@ async function init() {
   startNetMonitor();
   startPolling();
   setInterval(renderWeekClock, 30000);
-  handleDeepLink();
 
   if (syncUrl() && state.settings.autoSync) {
     setTimeout(() => {
@@ -6358,11 +5290,6 @@ async function init() {
         if (isDirty() && !syncSt.pendingPush) schedulePush();
       });
     }, 900);
-  }
-
-  if (checkinMode) {
-    initCheckin();
-    return;
   }
 
   if (!adminSessionUnlocked()) {
