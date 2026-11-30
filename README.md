@@ -72,6 +72,15 @@ python _tools\deploy_apps_script.py # إنشاء/تحديث المشروع ون�
 - يسجّل الحركة تلقائياً في الشيت عبر نفس المزامنة.
 - زر **«مسح QR»** يبقى متاحاً للمشرف لمسح رموز الطلاب الفردية (من بطاقة الطالب ← «رمز QR»).
 
+## تطبيق Android (APK)
+
+- **أحدث إصدار:** https://github.com/masjed-alnuman/saheh-albukhari/releases/tag/v1.0.0
+- **تحميل مباشر:** https://github.com/masjed-alnuman/saheh-albukhari/releases/download/v1.0.0/bukhari-attendance-debug.apk
+- **ما هو:** غلاف Android أصلي (WebView) يفتح نفس الموقع الحي، فيستخدم نفس Google Sheet / Drive ونفس كلمة السر وبيانات الحضور.
+- **يدعم:** كاميرا QR، رفع Excel/CSV/JSON، تنزيل Excel/CSV/JSON/PNG، سحب للتحديث، شاشة خطأ عربية، وضع داكن، وزر الرجوع.
+- **التفاصيل والبناء:** `android/README.md`.
+- **ملاحظة:** الإصدار الحالي **debug** للتجربة والتوزيع المباشر. للنشر على Google Play يلزم توقيع release (keystore) وترقية `versionCode`.
+
 ## الفترتان والوقت الفائت
 
 - كل خميس له **٤ أوقات**: بداية الفترة الأولى، نهايتها، بداية الفترة الثانية، نهايتها. تُضبط من زر الساعة (أو من تعديل الأسبوع)، وتُنسخ تلقائياً من الأسبوع السابق.

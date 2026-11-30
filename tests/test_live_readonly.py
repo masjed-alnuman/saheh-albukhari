@@ -154,7 +154,7 @@ def api_post(webhook, body):
 def check_live_site():
     print('\n== الموقع المنشور ==')
     html = http_get(SITE + 'index.html')
-    ok('الموقع: VERSION 3.4.9', ("const VERSION = '%s';" % APP_VERSION) in html)
+    ok('الموقع: VERSION %s' % APP_VERSION, ("const VERSION = '%s';" % APP_VERSION) in html)
     ok('الموقع: وسم CSP موجود',
        'http-equiv="Content-Security-Policy"' in html and "default-src 'self'" in html)
     ok('الموقع: لا يحتوي SCRIPT_CODE', 'SCRIPT_CODE' not in html)
@@ -172,7 +172,7 @@ def check_server(webhook):
     print('\n== الخادم: قراءة فقط ==')
     ping = api_get(webhook, {'action': 'ping'})
     ok('ping: ok', ping.get('ok') is True)
-    ok('ping: بناء 3.4.9', str(ping.get('build') or '').startswith(APP_VERSION),
+    ok('ping: بناء %s' % APP_VERSION, str(ping.get('build') or '').startswith(APP_VERSION),
        'build=' + str(ping.get('build')))
 
     state = api_get(webhook, {'action': 'state'})
