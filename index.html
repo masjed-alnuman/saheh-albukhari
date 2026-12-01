@@ -2631,8 +2631,12 @@ function jsonpCall(url, params, timeout) {
   });
 }
 
+/* Apps Script قد يستغرق 30–40 ثانية في أول طلب (cold start) ثم يعود لثوانٍ قليلة،
+   لذا مهلة 15 ثانية كانت تُفشل فتح القفل بمفتاح صحيح. */
+const REMOTE_JSONP_TIMEOUT = 45000;
+
 function jsonpGet(url, timeout) {
-  return jsonpCall(url, { action: 'state', v: syncSt.remoteV || '', h: getAdminTokenHash() }, timeout);
+  return jsonpCall(url, { action: 'state', v: syncSt.remoteV || '', h: getAdminTokenHash() }, timeout || REMOTE_JSONP_TIMEOUT);
 }
 
 function buildPayload(pushId, baseV) {
@@ -4966,7 +4970,7 @@ async function hashAdminToken(token) {
 }
 function verifyAdminToken(url, hash) {
   if (!allowedWebhook(url)) return Promise.reject(new Error('blocked-url'));
-  return jsonpCall(url, { action: 'verify', h: hash }, 15000);
+  return jsonpCall(url, { action: 'verify', h: hash }, REMOTE_JSONP_TIMEOUT);
 }
 
 function showLock() {
