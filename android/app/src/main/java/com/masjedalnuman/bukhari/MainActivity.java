@@ -1,11 +1,9 @@
 package com.masjedalnuman.bukhari;
 
-import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
@@ -15,7 +13,6 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
-import android.webkit.PermissionRequest;
 import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -30,7 +27,6 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -53,13 +49,12 @@ public class MainActivity extends AppCompatActivity {
     private static final String SITE_URL =
             "https://masjed-alnuman.github.io/saheh-albukhari/";
 
-    /** النطاق الوحيد المسموح بالتنقل داخله ومنحه الكاميرا. */
+    /** النطاق الوحيد المسموح بالتنقل داخله. */
     private static final String SITE_HOST = "masjed-alnuman.github.io";
 
     private static final String APP_UA_SUFFIX = " BukhariAndroid/1.0";
 
     private static final int REQ_FILE_CHOOSER = 1001;
-    private static final int REQ_CAMERA_PERMISSION = 1002;
 
     private static final String STATE_WEBVIEW = "bukhari_webview_state";
 
@@ -69,9 +64,6 @@ public class MainActivity extends AppCompatActivity {
 
     @Nullable
     private ValueCallback<Uri[]> filePathCallback;
-
-    @Nullable
-    private PermissionRequest pendingPermissionRequest;
 
     /** هل الصفحة الحالية من نطاق الموقع الموثوق؟ يقرأها جسر التنزيل. */
     private volatile boolean trustedPage = false;
@@ -332,11 +324,6 @@ public class MainActivity extends AppCompatActivity {
     private final class AppWebChromeClient extends WebChromeClient {
 
         @Override
-        public void onPermissionRequest(final PermissionRequest request) {
-            runOnUiThread(() -> handlePermissionRequest(request));
-        }
-
-        @Override
         public boolean onShowFileChooser(WebView view,
                                          ValueCallback<Uri[]> callback,
                                          FileChooserParams params) {
@@ -355,87 +342,6 @@ public class MainActivity extends AppCompatActivity {
                         Toast.LENGTH_SHORT).show();
                 return false;
             }
-        }
-    }
-
-    /**
-     * الكاميرا تُمنح فقط لصفحة الموقع نفسها، ولطلب الفيديو فقط
-     * (مسح QR). أي نطاق آخر يُرفض.
-     */
-    private void handlePermissionRequest(PermissionRequest request) {
-        if (request == null) {
-            return;
-        }
-        if (!isInternal(request.getOrigin())) {
-            safeDeny(request);
-            return;
-        }
-
-        List<String> wanted = new ArrayList<>();
-        for (String resource : request.getResources()) {
-            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
-                wanted.add(resource);
-            }
-        }
-        if (wanted.isEmpty()) {
-            safeDeny(request);
-            return;
-        }
-
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
-                == PackageManager.PERMISSION_GRANTED) {
-            safeGrant(request, wanted.toArray(new String[0]));
-        } else {
-            // لا نترك طلباً قديماً بانتظار نتيجة لن تصل بعد الآن.
-            if (pendingPermissionRequest != null) {
-                safeDeny(pendingPermissionRequest);
-            }
-            pendingPermissionRequest = request;
-            requestPermissions(new String[]{Manifest.permission.CAMERA},
-                    REQ_CAMERA_PERMISSION);
-        }
-    }
-
-    private void safeGrant(PermissionRequest request, String[] resources) {
-        try {
-            request.grant(resources);
-        } catch (IllegalStateException e) {
-            safeDeny(request);
-        }
-    }
-
-    private void safeDeny(PermissionRequest request) {
-        try {
-            request.deny();
-        } catch (IllegalStateException ignored) {
-            // انتهت صلاحية الطلب (غادر المستخدم الصفحة مثلاً).
-        }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode,
-                                           @NonNull String[] permissions,
-                                           @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-
-        if (requestCode != REQ_CAMERA_PERMISSION) {
-            return;
-        }
-
-        PermissionRequest request = pendingPermissionRequest;
-        pendingPermissionRequest = null;
-        if (request == null) {
-            return;
-        }
-
-        boolean granted = grantResults.length > 0
-                && grantResults[0] == PackageManager.PERMISSION_GRANTED;
-
-        if (granted && isInternal(request.getOrigin())) {
-            safeGrant(request, new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
-        } else {
-            safeDeny(request);
-            Toast.makeText(this, R.string.camera_denied, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -567,10 +473,6 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        if (pendingPermissionRequest != null) {
-            safeDeny(pendingPermissionRequest);
-            pendingPermissionRequest = null;
-        }
         if (filePathCallback != null) {
             filePathCallback.onReceiveValue(null);
             filePathCallback = null;

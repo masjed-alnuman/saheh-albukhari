@@ -9,7 +9,6 @@
     <string name="ssl_error">تعذّر إنشاء اتصال آمن بالموقع.</string>
     <string name="no_app">لا يوجد تطبيق مناسب لفتح هذا الرابط.</string>
     <string name="no_file_picker">لا يوجد تطبيق لاختيار الملفات على هذا الجهاز.</string>
-    <string name="camera_denied">يلزم السماح بالكاميرا لمسح رمز QR.</string>
     <string name="choose_file">اختر ملفاً</string>
 
     <string name="download_saved">تم حفظ الملف في التنزيلات: %1$s</string>

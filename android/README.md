@@ -9,6 +9,9 @@
 فتستخدم تلقائياً نفس Google Sheet / Google Drive ونفس كلمة السر وبيانات الحضور عبر
 نفس Google Apps Script. أي تحديث يُنشر على الموقع يظهر في التطبيق مباشرة.
 
+> التطبيق غلاف عرض فقط لموقع الحضور **المخصص للإدارة**: لا كاميرا، ولا ماسح QR،
+> ولا تسجيل ذاتي. الإصدار الحالي **1.0.1** (`versionCode 2`).
+
 > هذا المجلد مستقل تماماً عن `index.html` و`apps-script-Bukhari.gs`. لا تعدّل ملفات
 > الموقع من أجل التطبيق.
 
@@ -27,7 +30,7 @@ android/
     └── src/main/
         ├── AndroidManifest.xml
         ├── java/com/masjedalnuman/bukhari/
-        │   ├── MainActivity.java     WebView + الرجوع + الكاميرا + منتقي الملفات
+        │   ├── MainActivity.java     WebView + الرجوع + منتقي الملفات
         │   └── DownloadBridge.java   حفظ Excel/CSV/JSON/PNG + حقن JS
         └── res/                       التخطيطات، الثيم الداكن، النصوص العربية، الأيقونات
 ```
@@ -100,11 +103,10 @@ gradle assembleDebug
 |---|---|
 | `INTERNET` | تحميل الموقع الحي ومزامنة Apps Script |
 | `ACCESS_NETWORK_STATE` | معرفة توفر الشبكة (اختياري لكنه مفيد) |
-| `CAMERA` | مسح رمز QR من داخل الموقع فقط |
 
-- صلاحية الكاميرا **لا تُطلب** إلا عند فتح الماسح داخل الموقع.
-- تُمنح الكاميرا فقط لصفحة النطاق `masjed-alnuman.github.io` (https). أي نطاق آخر
-  يُرفض في `onPermissionRequest` حتى لو حاول طلب الفيديو.
+- لا توجد صلاحية `CAMERA` ولا ماسح QR: الموقع الحالي (4.0.0) للإدارة فقط وبلا رموز QR.
+- لا يتجاوز التطبيق طلبات صلاحيات WebView (`onPermissionRequest` غير معرّف)، وأي طلب
+  كاميرا/ميكروفون من صفحة ويب يُرفض تلقائياً.
 - لا توجد صلاحيات تخزين خطرة: الحفظ على Android 10+ عبر MediaStore، وعلى Android 7–9
   داخل مجلد التطبيق الخاص ثم ورقة مشاركة النظام.
 - `usesCleartextTraffic=false`، وأخطاء SSL تُلغى ولا تُتجاوز أبداً.
@@ -122,7 +124,6 @@ gradle assembleDebug
 - الوضع الداكن، شريط حالة وشريط تنقل بلون `#0c0c0c`، دعم RTL، اسم عربي وأيقونة
   مشتقة من `logo.jpg`.
 - حفظ حالة WebView عند دوران الشاشة (`configChanges` + `onSaveInstanceState`).
-- **الكاميرا / QR**: طلب صلاحية CAMERA وقت الحاجة، ومنحها لنطاق الموقع فقط.
 - **رفع Excel/CSV/JSON**: `onShowFileChooser` + `onActivityResult` عبر
   `ACTION_GET_CONTENT`، بدون صلاحيات تخزين.
 - **تنزيل Excel/CSV/JSON/PNG**: انظر القسم التالي.
@@ -132,7 +133,7 @@ gradle assembleDebug
 ## كيف يعمل التنزيل؟
 
 الموقع ينشئ الملف كـ `Blob` ثم ينشئ رابطاً مؤقتاً `blob:` وينقر عليه (`a[download]`).
-بعض التنزيلات (QR) تستخدم `canvas.toDataURL` أي رابط `data:`.
+بعض التنزيلات القديمة قد تستخدم `canvas.toDataURL` أي رابط `data:`، والجسر يتعامل معه.
 
 عند `onPageFinished` يُحقن كود JS (`DownloadBridge.HOOK_JS`) يقوم بـ:
 
@@ -186,7 +187,7 @@ gradle assembleDebug
 4. للنشر على Google Play يلزم:
    - `applicationId` ثابت (الحالي `com.masjedalnuman.bukhari`).
    - `versionCode` يزداد مع كل إصدار و`versionName` وصفي.
-   - سياسة خصوصية (التطبيق يعرض موقعاً خارجياً ويستخدم الكاميرا).
+   - سياسة خصوصية (التطبيق يعرض موقعاً خارجياً ولا يجمع بيانات بنفسه).
    - أيقونة 512×512 ورسومات المتجر، وبيان Data Safety.
    - توقيع AAB (Play App Signing) بدل APK.
 
@@ -201,11 +202,12 @@ gradle assembleDebug
 
 ### تحديث الإصدار
 
-في `android/app/build.gradle`:
+الإصدار الحالي **1.0.1** (`versionCode 2`). لأي إصدار جديد زد الرقمين في
+`android/app/build.gradle`، مثلاً:
 
 ```gradle
-versionCode 2
-versionName "1.0.1"
+versionCode 3
+versionName "1.0.2"
 ```
 
 ثم ارفع التغيير؛ سيبني الـ workflow نسخة جديدة.
@@ -217,7 +219,6 @@ versionName "1.0.1"
 | المشكلة | الحل |
 |---|---|
 | شاشة «تعذّر الاتصال» | تحقّق من الإنترنت ثم اسحب للأسفل أو اضغط «إعادة المحاولة» |
-| الكاميرا لا تعمل | امنح صلاحية الكاميرا من إعدادات التطبيق، ثم أعد فتح الماسح |
 | منتقي الملفات لا يفتح | ثبّت مدير ملفات (Files by Google مثلاً) |
 | التنزيل لا يظهر | Android 10+: مجلد `Download`؛ Android 7–9: ورقة المشاركة تظهر بعد الحفظ |
 | فشل البناء: SDK 35 غير موجود | تأكد أن خطوة `sdkmanager` نفّذت قبل البناء |
