@@ -77,7 +77,7 @@ python _tools\deploy_apps_script.py # إنشاء/تحديث المشروع ون�
 - **إصدار التطبيق الحالي:** 1.0.1 (`versionCode 2`) — بلا صلاحية كاميرا ولا QR.
 - **أحدث إصدار منشور للتحميل:** https://github.com/masjed-alnuman/saheh-albukhari/releases/tag/v1.0.1
 - **تحميل مباشر:** https://github.com/masjed-alnuman/saheh-albukhari/releases/download/v1.0.1/bukhari-attendance-debug.apk
-- **ما هو:** غلاف Android أصلي (WebView) يفتح نفس الموقع الحي، فيستخدم نفس Google Sheet / Drive ونفس كلمة السر وبيانات الحضور.
+- **ما هو:** غلاف Android أصلي (WebView) يفتح نفس الموقع الحي، فيستخدم نفس Google Sheet / Drive ونفس مفتاح الإدارة وبيانات الحضور.
 - **يدعم:** رفع Excel/CSV/JSON، تنزيل Excel/CSV/JSON/PNG، سحب للتحديث، شاشة خطأ عربية، وضع داكن، وزر الرجوع.
 - **التفاصيل والبناء:** `android/README.md`. نسخة 1.0.1 تُبنى تلقائياً عبر GitHub Actions عند أي push يمسّ `android/**`.
 - **ملاحظة:** الإصدار الحالي **debug** للتجربة والتوزيع المباشر. للنشر على Google Play يلزم توقيع release (keystore) وترقية `versionCode`.

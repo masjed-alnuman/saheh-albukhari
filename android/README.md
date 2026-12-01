@@ -6,7 +6,7 @@
 - المستودع: <https://github.com/masjed-alnuman/saheh-albukhari>
 
 التطبيق **لا ينسخ** الموقع ولا يضيف backend جديداً. يفتح نفس الصفحة الحية داخل WebView،
-فتستخدم تلقائياً نفس Google Sheet / Google Drive ونفس كلمة السر وبيانات الحضور عبر
+فتستخدم تلقائياً نفس Google Sheet / Google Drive ونفس مفتاح الإدارة وبيانات الحضور عبر
 نفس Google Apps Script. أي تحديث يُنشر على الموقع يظهر في التطبيق مباشرة.
 
 > التطبيق غلاف عرض فقط لموقع الحضور **المخصص للإدارة**: لا كاميرا، ولا ماسح QR،
@@ -117,7 +117,7 @@ gradle assembleDebug
 
 - فتح الموقع الحي داخل WebView مع JavaScript وDOM Storage وIndexedDB/WebSQL وcache
   ووسائط، وUser-Agent إضافي `BukhariAndroid/1.0`.
-- تسجيل الدخول بكلمة السر، وقراءة/كتابة نفس Google Sheet عبر Apps Script.
+- فتح القفل بمفتاح الإدارة، وقراءة/كتابة نفس Google Sheet عبر Apps Script.
 - روابط نفس النطاق تبقى داخل التطبيق؛ الروابط الخارجية تُفتح في المتصفح.
 - زر الرجوع: خطوة للخلف داخل WebView، ثم إغلاق التطبيق.
 - سحب للأسفل للتحديث (SwipeRefreshLayout) + شاشة خطأ عربية بزر «إعادة المحاولة».
