@@ -178,6 +178,20 @@
       return '';
     });
 
+    assert('قراءة الحالة محمية بمفتاح الإدارة', function () {
+      var m = clean.match(/action === 'state' \|\| action === ''[\s\S]{0,500}/);
+      if (!m) throw new Error('لم أجد مسار state في doGet');
+      if (m[0].indexOf('tokenOk_(p.h)') === -1) throw new Error('state متاح بدون مفتاح');
+      return 'tokenOk_(p.h) قبل القراءة';
+    });
+
+    assert('التسجيل الذاتي أُزيل من الخادم', function () {
+      if (clean.indexOf('handlePunch_') !== -1) throw new Error('handlePunch_ ما زالت موجودة');
+      if (clean.indexOf("body.action === 'checkin'") !== -1) throw new Error('مسار checkin ما زال موجوداً');
+      if (clean.indexOf("body.action === 'checkout'") !== -1) throw new Error('مسار checkout ما زال موجوداً');
+      return '';
+    });
+
     if (!hasAssign || !noHashLeft) {
       finish();
       return;

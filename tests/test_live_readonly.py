@@ -26,7 +26,7 @@ SITE = os.environ.get('BUKHARI_SITE', 'https://masjed-alnuman.github.io/saheh-al
 if not SITE.endswith('/'):
     SITE += '/'
 TIMEOUT = 60
-APP_VERSION = '3.5.0'
+APP_VERSION = '4.0.0'
 HEX64 = re.compile(r'\b[0-9a-fA-F]{64}\b')
 HEX64_FULL = re.compile(r'^[0-9a-fA-F]{64}$')
 
@@ -175,30 +175,44 @@ def check_server(webhook):
     ok('ping: بناء %s' % APP_VERSION, str(ping.get('build') or '').startswith(APP_VERSION),
        'build=' + str(ping.get('build')))
 
-    state = api_get(webhook, {'action': 'state'})
-    ok('state: ok', state.get('ok') is True)
-    ok('state: hasToken', state.get('hasToken') is True)
-    ok('state: tzOffset = 180', state.get('tzOffset') == 180,
-       'tzOffset=' + str(state.get('tzOffset')))
-    ok('state: حقل lastPushId', 'lastPushId' in state)
-    inner = state.get('state') if isinstance(state.get('state'), dict) else {}
-    students = inner.get('students') if isinstance(inner.get('students'), list) else None
-    weeks = inner.get('weeks') if isinstance(inner.get('weeks'), list) else None
-    counts_ok = students is not None and weeks is not None
-    ok('state: عدّادات students/weeks', counts_ok,
-       '%d طالب، %d أسبوع' % (len(students or []), len(weeks or [])))
+    admin_hash = resolve_admin_hash()
 
-    v = str(state.get('v') or '')
-    ok('state: v غير فارغ', bool(v), 'طول v=%d' % len(v))
-    if v:
-        unchanged = api_get(webhook, {'action': 'state', 'v': v})
-        ok('state: unchanged مع v الحالي', unchanged.get('unchanged') is True)
-        ok('state: نفس v عند unchanged', str(unchanged.get('v')) == v)
+    print('\n== الخادم: حماية قراءة الحالة ==')
+    pub = api_get(webhook, {'action': 'state'})
+    ok('state بلا مفتاح -> unauthorized',
+       pub.get('ok') is False and pub.get('error') == 'unauthorized',
+       'error=' + str(pub.get('error')))
+    ok('state بلا مفتاح لا يكشف السجل', 'state' not in pub)
+
+    v = ''
+    if not admin_hash:
+        skip('state: قراءة بمفتاح الإدارة', 'لا بصمة متاحة (BUKHARI_ADMIN_HASH أو _tools/.secrets/admin-token.txt)')
+        skip('state: عدّادات students/weeks', 'لا بصمة متاحة')
+        skip('state: unchanged مع v الحالي', 'لا بصمة متاحة')
     else:
-        skip('state: unchanged مع v الحالي', 'لا يوجد v')
+        state = api_get(webhook, {'action': 'state', 'h': admin_hash})
+        ok('state: ok', state.get('ok') is True)
+        ok('state: hasToken', state.get('hasToken') is True)
+        ok('state: tzOffset = 180', state.get('tzOffset') == 180,
+           'tzOffset=' + str(state.get('tzOffset')))
+        ok('state: حقل lastPushId', 'lastPushId' in state)
+        inner = state.get('state') if isinstance(state.get('state'), dict) else {}
+        students = inner.get('students') if isinstance(inner.get('students'), list) else None
+        weeks = inner.get('weeks') if isinstance(inner.get('weeks'), list) else None
+        counts_ok = students is not None and weeks is not None
+        ok('state: عدّادات students/weeks', counts_ok,
+           '%d طالب، %d أسبوع' % (len(students or []), len(weeks or [])))
+
+        v = str(state.get('v') or '')
+        ok('state: v غير فارغ', bool(v), 'طول v=%d' % len(v))
+        if v:
+            unchanged = api_get(webhook, {'action': 'state', 'h': admin_hash, 'v': v})
+            ok('state: unchanged مع v الحالي', unchanged.get('unchanged') is True)
+            ok('state: نفس v عند unchanged', str(unchanged.get('v')) == v)
+        else:
+            skip('state: unchanged مع v الحالي', 'لا يوجد v')
 
     print('\n== الخادم: التحقق من البصمة ==')
-    admin_hash = resolve_admin_hash()
     if admin_hash:
         good = api_get(webhook, {'action': 'verify', 'h': admin_hash})
         ok('verify: البصمة الصحيحة ترجع ok', good.get('ok') is True)
@@ -228,20 +242,21 @@ def check_server(webhook):
        save.get('ok') is False and save.get('error') == 'unauthorized',
        'error=' + str(save.get('error')))
 
-    checkin = api_post(webhook, {
-        'action': 'checkin',
-        'studentId': '__no_such_student_readonly_test__',
-        'at': 0,
-        'eventId': '',
-        'clientId': 'readonly-test',
-    })
-    ok('checkin بطالب غير موجود -> no-student',
-       checkin.get('ok') is False and checkin.get('error') == 'no-student',
-       'error=' + str(checkin.get('error')))
+    for action in ('checkin', 'checkout'):
+        res = api_post(webhook, {
+            'action': action,
+            'studentId': '__no_such_student_readonly_test__',
+            'at': 0,
+            'eventId': '',
+            'clientId': 'readonly-test',
+        })
+        ok('%s أُزيل -> not-found' % action,
+           res.get('ok') is False and res.get('error') == 'not-found',
+           'error=' + str(res.get('error')))
 
     print('\n== لا تغيير في بيانات الإنتاج ==')
-    if v:
-        after = api_get(webhook, {'action': 'state'})
+    if v and admin_hash:
+        after = api_get(webhook, {'action': 'state', 'h': admin_hash})
         ok('v بعد كل الفحوص لم يتغيّر', str(after.get('v')) == v,
            'v=' + str(after.get('v')))
     else:

@@ -2632,7 +2632,7 @@ function jsonpCall(url, params, timeout) {
 }
 
 function jsonpGet(url, timeout) {
-  return jsonpCall(url, { action: 'state', v: syncSt.remoteV || '' }, timeout);
+  return jsonpCall(url, { action: 'state', v: syncSt.remoteV || '', h: getAdminTokenHash() }, timeout);
 }
 
 function buildPayload(pushId, baseV) {
@@ -2947,6 +2947,11 @@ async function pushState(manual) {
 async function pullState(manual) {
   const url = syncUrl();
   if (!url) { if (manual) toast('المزامنة موقوفة — الرابط غير محدد', 'warn'); return false; }
+  /* قراءة الحالة محمية بمفتاح الإدارة: لا سحب قبل فتح القفل */
+  if (!adminSessionUnlocked() || !getAdminTokenHash()) {
+    if (manual) toast('افتح القفل بمفتاح الإدارة أولاً', 'warn');
+    return false;
+  }
   if (syncSt.busy) return false;
   syncSt.busy = true;
   try {
@@ -5008,6 +5013,9 @@ async function tryUnlock() {
       if (err) err.textContent = '';
       hideLock();
       toast('مرحباً بك', 'ok', { duration: 1800 });
+      if (syncUrl() && state.settings.autoSync) {
+        setTimeout(function () { pullState(false); }, 150);
+      }
       return;
     }
     unlockAttempts++;
@@ -5284,7 +5292,7 @@ async function init() {
   startPolling();
   setInterval(renderWeekClock, 30000);
 
-  if (syncUrl() && state.settings.autoSync) {
+  if (syncUrl() && state.settings.autoSync && adminSessionUnlocked() && getAdminTokenHash()) {
     setTimeout(() => {
       pullState(false).then(() => {
         if (isDirty() && !syncSt.pendingPush) schedulePush();

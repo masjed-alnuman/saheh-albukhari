@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const CACHE_NAME = 'bukhari-shell-v1';
+const CACHE_NAME = 'bukhari-shell-v2';
 const CACHE_PREFIX = 'bukhari-shell-';
 const OFFLINE_URL = './index.html';
 const NETWORK_TIMEOUT = 6000;
@@ -45,8 +45,6 @@ const APP_SHELL = [
   './vendor/fontawesome/webfonts/fa-solid-900.woff2',
   './vendor/fontawesome/webfonts/fa-v4compatibility.ttf',
   './vendor/fontawesome/webfonts/fa-v4compatibility.woff2',
-  './vendor/qrcode.min.js',
-  './vendor/jsQR.js',
   './vendor/xlsx.full.min.js'
 ];
 
