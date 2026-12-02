@@ -258,6 +258,11 @@ a{color:inherit}
 .week-pick select{background:transparent;border:0;color:var(--em-2);font-weight:800;font-size:12.5px;padding:3px 0;cursor:pointer;max-width:230px}
 .week-pick select:focus{outline:none}
 .week-pick select option{background:#0d1613;color:#fff}
+.wk-state-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--muted);font-size:11px;font-weight:700;white-space:nowrap;align-self:center;flex:0 0 auto}
+.wk-state-chip:empty{display:none}
+.wk-state-chip.is-past{background:rgba(120,120,120,.14);border-color:rgba(120,120,120,.3);color:var(--muted)}
+.wk-state-chip.is-future{background:rgba(212,175,55,.12);border-color:rgba(212,175,55,.3);color:var(--gold-2)}
+.wk-state-chip.is-locked{background:rgba(212,175,55,.15);border-color:rgba(212,175,55,.35);color:var(--gold-2)}
 .spacer{flex:1 1 auto}
 
 /* ============================================================
@@ -317,6 +322,10 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;min-width:480px}
 .tbl td.is-locked .att-time-row{opacity:.65}
 .tbl td.is-locked .att-edit{cursor:not-allowed}
 .stu-card.is-locked .stu-actions button{opacity:.45;cursor:not-allowed}
+.tbl thead th.week-col.is-past{background:linear-gradient(180deg,rgba(120,120,120,.14),rgba(120,120,120,.03))}
+.tbl thead th.week-col.is-past.active{background:linear-gradient(180deg,rgba(120,120,120,.22),rgba(6,95,70,.18))}
+.tbl td.is-past .att button{opacity:.55}
+.stu-card.is-past .stu-actions button{opacity:.55}
 .hist-edit.locked{color:var(--gold-2);border-color:rgba(212,175,55,.3)}
 .col-id{position:sticky;inset-inline-start:0;z-index:25;width:62px;min-width:62px;max-width:62px;text-align:center;color:var(--gold-2)}
 .col-name{position:sticky;inset-inline-start:62px;z-index:25;width:250px;min-width:250px;max-width:250px;text-align:start;padding-inline:12px!important;box-shadow:-8px 0 14px -10px rgba(0,0,0,.9)}
@@ -801,6 +810,10 @@ pre.code{
   .week-pick > i{color:var(--muted)}
   .week-pick select{color:#fafafa}
   .week-pick select option{background:#161616;color:#fafafa}
+  .wk-state-chip{background:#1a1a1a;border-color:var(--line);color:var(--muted)}
+  .wk-state-chip.is-past{background:#1a1a1a;border-color:var(--line-2);color:var(--muted-2)}
+  .wk-state-chip.is-future{background:rgba(212,175,55,.14);border-color:rgba(212,175,55,.3);color:var(--gold-2)}
+  .wk-state-chip.is-locked{background:rgba(212,175,55,.15);border-color:rgba(212,175,55,.35);color:var(--gold-2)}
 
   /* panel and table */
   .panel{background:var(--panel);border-color:var(--line);box-shadow:var(--shadow)}
@@ -820,6 +833,8 @@ pre.code{
   .tbl thead th.week-col.active .wd{color:var(--muted)}
   .tbl thead th.week-col.is-locked{background:#1a1a1a}
   .tbl thead th.week-col.is-locked.active{background:#1a1a1a}
+  .tbl thead th.week-col.is-past{background:#141414}
+  .tbl thead th.week-col.is-past.active{background:#161616}
   .tbl thead th.col-id,.tbl thead th.col-name{background:#161616}
   .tbl tbody tr{background:#101010}
   .tbl tbody tr:nth-child(even){background:#121212}
@@ -1116,6 +1131,7 @@ pre.code{
         <i class="fa-solid fa-calendar-day"></i>
         <select id="weekSelect" aria-label="اختيار أسبوع التفقد"></select>
       </div>
+      <span id="weekStateChip" class="wk-state-chip"></span>
       <button class="btn btn-gold btn-sm" data-action="openNewWeek"><i class="fa-solid fa-calendar-plus"></i>خميس جديد</button>
       <button class="btn btn-ghost btn-sm" data-action="openBulkWeeks" title="توليد كل أيام الخميس بين تاريخين"><i class="fa-solid fa-calendar-days"></i><span class="lbl-add">توليد أسابيع</span></button>
       <button class="btn btn-primary btn-sm" data-action="openAddStudent"><i class="fa-solid fa-user-plus"></i><span class="lbl-add">طالب جديد</span></button>
@@ -1788,7 +1804,7 @@ pre.code{
 /* ============================================================
    0. ثوابت وأدوات
    ============================================================ */
-const VERSION = '4.0.0';
+const VERSION = '4.1.0';
 const LS_STATE = 'bukhari.state.v2';
 const LS_BACKUPS = 'bukhari.backups.v2';
 const LS_CLIENT = 'bukhari.clientId';
@@ -2266,7 +2282,8 @@ const startCache = new Map();
 
 const syncSt = {
   readOk: null, lastPull: 0, lastPush: 0, lastErr: '', busy: false, remoteV: '', hasKey: null,
-  lastSeenPushId: '', pendingPush: null, retryAt: 0, pollFail: 0, nextPollAt: 0
+  lastSeenPushId: '', pendingPush: null, retryAt: 0, pollFail: 0, nextPollAt: 0,
+  serverToday: '', deviceLabel: '', lastRejectAt: 0
 };
 
 function getClientId() {
@@ -2376,6 +2393,7 @@ function migrate(raw) {
       createdAt: Number(w.createdAt) || now(),
       updatedAt: Number(w.updatedAt) || 0,
       locked: !!w.locked,
+      pastUnlocked: !!w.pastUnlocked,
       deleted: !!w.deleted,
       isDefault: !!w.isDefault
     });
@@ -2536,7 +2554,7 @@ function latestWeek() {
   const all = weeksSorted();
   const real = all.filter(w => !w.isDefault);
   const list = real.length ? real : all;
-  const today = todayISO();
+  const today = serverTodayISO();
   const past = list.filter(w => w.date && String(w.date) <= today);
   if (!past.length) return null;
   past.sort((a, b) =>
@@ -2544,6 +2562,17 @@ function latestWeek() {
     (a.weekNumber || 0) - (b.weekNumber || 0)
   );
   return past[past.length - 1];
+}
+/* تاريخ الخادم هو المرجع — يتجنّب فروق التوقيت بين الأجهزة */
+function serverTodayISO() { return (syncSt && syncSt.serverToday) || todayISO(); }
+function weekState(w) {
+  if (!w || w.deleted) return 'none';
+  if (w.locked) return 'locked';
+  const t = serverTodayISO();
+  if (w.date && w.date > t) return 'future';
+  const cur = latestWeek();
+  if (cur && w.date && w.date < cur.date && !w.pastUnlocked) return 'past';
+  return 'current';
 }
 function getNextSerial() {
   const arr = studentsSorted();
@@ -2564,10 +2593,15 @@ function pastAttendanceMap() {
 function initActiveWeek() {
   let saved = null;
   try { saved = localStorage.getItem(LS_ACTIVE); } catch (e) {}
-  if (saved && getWeek(saved)) activeWeekId = saved;
+  if (saved && getWeek(saved) && weekState(getWeek(saved)) !== 'future') activeWeekId = saved;
   else {
-    const all = weeksSorted();
-    activeWeekId = all.length ? all[all.length - 1].id : null;
+    /* الأسبوع الحالي أولاً، وإن لم يوجد فالأقدم — لا نفتح أسبوعاً مستقبلياً */
+    const cur = latestWeek();
+    if (cur) activeWeekId = cur.id;
+    else {
+      const all = weeksSorted();
+      activeWeekId = all.length ? all[0].id : null;
+    }
   }
 }
 function setActiveWeek(id) {
@@ -2650,7 +2684,8 @@ function buildPayload(pushId, baseV) {
     };
   });
   const weeks = weeksSorted().map(w => ({
-    id: w.id, weekNumber: w.weekNumber, label: w.label, date: w.date, createdAt: w.createdAt
+    id: w.id, weekNumber: w.weekNumber, label: w.label, date: w.date, createdAt: w.createdAt,
+    locked: !!w.locked, pastUnlocked: !!w.pastUnlocked
   }));
   const payloadState = Object.assign({}, state, {
     settings: Object.assign({}, state.settings, { webhookUrl: syncUrl() })
@@ -2865,7 +2900,7 @@ function stateIncludesLocal(remote, snapshot) {
     if (lu < ru) continue; // الخادم أحدث — التغيير الأقدم مُتجاوَز
     const norm = (v) => String(v == null ? '' : v);
     const weekFields = (w) => [
-      !!w.deleted, !!w.locked, norm(w.date), norm(w.label),
+      !!w.deleted, !!w.locked, !!w.pastUnlocked, norm(w.date), norm(w.label),
       norm(w.p1Start || w.startTime || ''), norm(w.p1End || ''),
       norm(w.p2Start || ''), norm(w.p2End || '')
     ];
@@ -2948,6 +2983,30 @@ async function pushState(manual) {
   }
 }
 
+function rejectReasonText(r) {
+  return String(r || '').split('+').map(x => x.trim()).filter(Boolean).map(x => {
+    if (x === 'future') return 'أسبوع مستقبلي';
+    if (x === 'past') return 'أسبوع ماضي مقفول';
+    if (x === 'locked') return 'مقفول';
+    return x;
+  }).join(' + ');
+}
+/* تعديلات رفضها الخادم (أسبوع مستقبلي/ماضي/مقفول) — نُبلّغ بها مرة واحدة */
+function handleRejectedChanges(res) {
+  const rj = res && res.lastReject;
+  if (!rj || !rj.at) return false;
+  const at = Number(rj.at) || 0;
+  if (!at || at <= (Number(syncSt.lastRejectAt) || 0)) return false;
+  syncSt.lastRejectAt = at;
+  const items = Array.isArray(rj.items) ? rj.items : [];
+  if (!items.length) return false;
+  const txt = items.slice(0, 3).map(i =>
+    ((i && i.label) ? String(i.label) : 'تعديل') + ' (' + rejectReasonText(i ? i.reason : '') + ')'
+  ).join('، ');
+  toast('لم يُحفظ تعديل: ' + txt, 'error', { duration: 9000 });
+  return true;
+}
+
 async function pullState(manual) {
   const url = syncUrl();
   if (!url) { if (manual) toast('المزامنة موقوفة — الرابط غير محدد', 'warn'); return false; }
@@ -2959,12 +3018,17 @@ async function pullState(manual) {
   if (syncSt.busy) return false;
   syncSt.busy = true;
   try {
-    const res = await jsonpGet(url, 15000);
+    const res = await jsonpGet(url, REMOTE_JSONP_TIMEOUT);
     if (!res || !res.ok) throw new Error('bad-response');
     syncSt.readOk = true;
     syncSt.lastErr = '';
     syncSt.pollFail = 0;
     syncSt.nextPollAt = 0;
+    const prevToday = syncSt.serverToday;
+    syncSt.serverToday = res.today ? String(res.today) : '';
+    syncSt.deviceLabel = res.device && res.device.label ? String(res.device.label) : '';
+    const dayChanged = prevToday !== syncSt.serverToday;
+    const rejected = handleRejectedChanges(res);
     if (typeof res.hasKey !== 'undefined') syncSt.hasKey = !!res.hasKey;
     if (res.lastPushId) syncSt.lastSeenPushId = String(res.lastPushId);
     if (res.unchanged) {
@@ -2983,6 +3047,7 @@ async function pullState(manual) {
         toast('كل شيء محدّث بالفعل', 'ok');
       }
       renderSyncUI();
+      if (rejected || dayChanged) render();
       return true;
     }
     syncSt.remoteV = res.v ? String(res.v) : '';
@@ -3016,6 +3081,7 @@ async function pullState(manual) {
       else if (p) schedulePushRetry();
     }
     syncSt.lastPull = now();
+    if (rejected || dayChanged) render();
     renderSyncUI();
     return true;
   } catch (e) {
@@ -3025,7 +3091,9 @@ async function pullState(manual) {
     syncSt.nextPollAt = now() + Math.min(120000, 5000 * Math.pow(2, Math.min(5, syncSt.pollFail)));
     renderSyncUI();
     if (syncSt.pendingPush) schedulePushRetry();
-    if (manual) toast('تعذرت القراءة من Google Sheets — تحقق من الاتصال وحاول مجدداً', 'error', { duration: 7000 });
+    if (manual) toast(e && e.message === 'timeout'
+      ? 'الخادم يستيقظ — أعد المحاولة بعد قليل'
+      : 'تعذرت القراءة من Google Sheets — تحقق من الاتصال وحاول مجدداً', e && e.message === 'timeout' ? 'warn' : 'error', { duration: 7000 });
     return false;
   } finally {
     syncSt.busy = false;
@@ -3195,7 +3263,7 @@ function fingerprint(s) {
     }).join(',');
     return [x.id, x.serialNumber, x.firstName, x.fatherName, x.lastName, x.deleted ? 1 : 0, att, ev].join('~');
   }).sort();
-  const wk = (s.weeks || []).map(x => [x.id, x.weekNumber, x.label, x.date, x.p1Start || x.startTime || '', x.p1End || '', x.p2Start || '', x.p2End || '', x.locked ? 1 : 0, x.deleted ? 1 : 0].join('~')).sort();
+  const wk = (s.weeks || []).map(x => [x.id, x.weekNumber, x.label, x.date, x.p1Start || x.startTime || '', x.p1End || '', x.p2Start || '', x.p2End || '', x.locked ? 1 : 0, x.pastUnlocked ? 1 : 0, x.deleted ? 1 : 0].join('~')).sort();
   return JSON.stringify([st, wk]);
 }
 
@@ -3282,12 +3350,26 @@ function renderWeekSelect(wk) {
   const all = weeksSorted();
   if (!all.length) {
     sel.innerHTML = '<option value="">لا يوجد خميس</option>';
+    renderWeekStateChip(null);
     return;
   }
   sel.innerHTML = all.map(w =>
     '<option value="' + esc(w.id) + '"' + (wk && w.id === wk.id ? ' selected' : '') + '>' +
     esc(w.label) + ' — ' + esc(w.date) + '</option>'
   ).join('');
+  renderWeekStateChip(wk);
+}
+
+function renderWeekStateChip(wk) {
+  const chip = $('#weekStateChip');
+  if (!chip) return;
+  const st = wk ? weekState(wk) : 'none';
+  const txt = st === 'current' ? 'الأسبوع الحالي'
+    : st === 'past' ? 'أسبوع ماضي'
+      : st === 'future' ? 'أسبوع مستقبلي'
+        : st === 'locked' ? 'مقفول' : '';
+  chip.textContent = txt;
+  chip.className = 'wk-state-chip' + (txt ? ' is-' + st : '');
 }
 
 function renderFilterSeg() {
@@ -3424,6 +3506,7 @@ function attCellHTML(s, w) {
   const st = recStatus(s.attendance ? s.attendance[w.id] : null);
   const active = w.id === activeWeekId ? ' is-active' : '';
   const locked = w.locked ? ' is-locked' : '';
+  const past = weekState(w) === 'past' ? ' is-past' : '';
   const timing = attTiming(s, w);
   const ws = weekStats(s, w);
   const badges = periodBadgesHTML(ws);
@@ -3432,7 +3515,7 @@ function attCellHTML(s, w) {
     : '';
   const lockTip = w.locked ? ' data-locked="1"' : '';
   const editBtn = '<button type="button" class="att-edit" data-action="editAtt" data-sid="' + esc(s.id) + '" data-wid="' + esc(w.id) + '" title="' + (w.locked ? 'الأسبوع مقفل — افتح القفل للتعديل' : 'تعديل وقت الحضور') + '"><i class="fa-solid ' + (w.locked ? 'fa-lock' : 'fa-pen') + '"></i></button>';
-  return '<td class="' + active + locked + '">' +
+  return '<td class="' + active + locked + past + '">' +
     '<div class="att">' +
     '<button type="button" data-action="att" data-sid="' + esc(s.id) + '" data-wid="' + esc(w.id) + '" data-st="present" class="' + (st === 'present' ? 'on-p' : '') + '" title="حاضر" aria-label="حاضر"' + lockTip + '><i class="fa-solid fa-check"></i></button>' +
     '<button type="button" data-action="att" data-sid="' + esc(s.id) + '" data-wid="' + esc(w.id) + '" data-st="absent" class="' + (st === 'absent' ? 'on-a' : '') + '" title="غائب" aria-label="غائب"' + lockTip + '><i class="fa-solid fa-xmark"></i></button>' +
@@ -3479,6 +3562,7 @@ function renderTable() {
   weeks.forEach(w => {
     const act = w.id === activeWeekId ? ' active' : '';
     const lck = w.locked ? ' is-locked' : '';
+    const pst = weekState(w) === 'past' ? ' is-past' : '';
     const ps = weekPeriods(w);
     const hasTime = ps.length > 0 || !!w.startTime;
     const timeLabel = ps.length === 2
@@ -3491,7 +3575,7 @@ function renderTable() {
       : ps.length
         ? ps.map(p => p.label + ' ' + fmtTime12(p.startTime) + ' – ' + fmtTime12(p.endTime)).join(' | ') + ' — اضغط للتعديل'
         : (hasTime ? 'بدء الدرس ' + esc(fmtTime12(w.startTime)) + ' — اضغط للتعديل' : 'لم يُحدد وقت البدء — اضغط للتحديد');
-    h += '<th class="week-col' + act + lck + '" data-action="setWeek" data-week="' + esc(w.id) + '" title="اختيار هذا الخميس">' +
+    h += '<th class="week-col' + act + lck + pst + '" data-action="setWeek" data-week="' + esc(w.id) + '" title="اختيار هذا الخميس">' +
       '<div class="wl"><span>' + esc(w.label) + '</span>' +
       '<span class="wk-lock' + (w.locked ? ' on' : '') + '" data-action="toggleWeekLock" data-week="' + esc(w.id) + '" title="' + (w.locked ? 'الأسبوع مقفل — اضغط لفتح القفل بمفتاح الإدارة' : 'قفل الأسبوع بعد اكتمال التسجيل') + '"><i class="fa-solid ' + (w.locked ? 'fa-lock' : 'fa-lock-open') + '"></i></span>' +
       '<span class="wk-del" data-action="deleteWeek" data-week="' + esc(w.id) + '" title="حذف هذا الأسبوع"><i class="fa-solid fa-trash"></i></span>' +
@@ -3576,7 +3660,8 @@ function cardHTML(s, wk) {
     ? '<div class="mini" style="margin-top:4px">' + badges +
       (ws && !ws.unknown ? ' <span class="missed-txt">' + esc(missedText(ws)) + '</span>' : '') + '</div>'
     : '';
-  return '<div class="stu-card ' + cls + (wk && wk.locked ? ' is-locked' : '') + '" data-card="' + esc(s.id) + '">' +
+  const pastCls = wk && weekState(wk) === 'past' ? ' is-past' : '';
+  return '<div class="stu-card ' + cls + (wk && wk.locked ? ' is-locked' : '') + pastCls + '" data-card="' + esc(s.id) + '">' +
     '<div class="stu-top">' +
       '<span class="stu-num">#' + s.serialNumber + '</span>' +
       '<div class="stu-meta">' +
@@ -3611,8 +3696,14 @@ function renderCards() {
 /* ============================================================
    7. عمليات الحضور
    ============================================================ */
-function weekLockedMsg(w) {
+const FUTURE_WEEK_MSG = 'لا يمكن تسجيل الحضور في أسبوع مستقبلي — الأسبوع لم يبدأ بعد.';
+
+function weekLockedMsg(w, kind) {
   const nm = w && w.label ? w.label : 'هذا الأسبوع';
+  if (kind === 'past') {
+    toast(nm + ' أسبوع ماضي ومقفول — افتحه من أيقونة القفل لتعديله', 'warn', { duration: 5500 });
+    return;
+  }
   toast(nm + ' مقفل — افتح القفل بمفتاح الإدارة من رأس العمود', 'warn', { duration: 5500 });
 }
 function setAttendance(sid, wid, st, opts) {
@@ -3621,7 +3712,9 @@ function setAttendance(sid, wid, st, opts) {
   const s = getStudent(sid);
   const w = getWeek(wid);
   if (!s || !w) return;
-  if (w.locked) { weekLockedMsg(w); return; }
+  const wstate = weekState(w);
+  if (wstate === 'future') { toast(FUTURE_WEEK_MSG, 'warn', { duration: 5500 }); return; }
+  if (wstate === 'past' || wstate === 'locked') { weekLockedMsg(w, wstate); return; }
   if (!s.attendance) s.attendance = {};
   const prevRec = recOf(s.attendance[wid]);
   const prev = prevRec ? prevRec.s : 'pending';
@@ -3672,7 +3765,9 @@ function undoLast() {
   if (!e) { toast('لا يوجد إجراء للتراجع عنه', 'warn'); return; }
   if (e.type === 'att') {
     const w = getWeek(e.wid);
+    if (w && weekState(w) === 'future') { undoStack.push(e); toast(FUTURE_WEEK_MSG, 'warn', { duration: 5500 }); return; }
     if (w && w.locked) { undoStack.push(e); weekLockedMsg(w); return; }
+    if (w && weekState(w) === 'past') { undoStack.push(e); weekLockedMsg(w, 'past'); return; }
     const s = getStudent(e.sid);
     if (!s) return;
     if (!s.attendance) s.attendance = {};
@@ -3788,8 +3883,8 @@ function handleStudentSubmit(e) {
 
   const serial = getNextSerial();
   const att = pastAttendanceMap();
-  const allWeeks = weeksSorted();
-  const latest = allWeeks.length ? allWeeks[allWeeks.length - 1] : null;
+  /* «تسجيل حاضر الآن» يخص الأسبوع الحالي فقط، لا آخر عمود في الجدول */
+  const latest = latestWeek();
   if (latest && $('#markPresentNow').checked) att[latest.id] = { s: 'present', t: latest.date === todayISO() ? now() : 0, u: now(), manual: true };
 
   const s = {
@@ -3912,7 +4007,9 @@ function openAttEdit(sid, wid) {
   const s = getStudent(sid);
   const w = getWeek(wid);
   if (!s || !w) { toast('تعذر فتح السجل', 'warn'); return; }
-  if (w.locked) { weekLockedMsg(w); return; }
+  const wstate = weekState(w);
+  if (wstate === 'future') { toast(FUTURE_WEEK_MSG, 'warn', { duration: 5500 }); return; }
+  if (wstate === 'past' || wstate === 'locked') { weekLockedMsg(w, wstate); return; }
   attEditSid = s.id;
   attEditWid = w.id;
   const rec = recOf(s.attendance ? s.attendance[w.id] : null);
@@ -3950,7 +4047,9 @@ function handleAttEditSubmit(e) {
   const s = getStudent(attEditSid);
   const w = getWeek(attEditWid);
   if (!s || !w) return;
-  if (w.locked) { closeModal('modalAttEdit'); weekLockedMsg(w); return; }
+  const wstate = weekState(w);
+  if (wstate === 'future') { closeModal('modalAttEdit'); toast(FUTURE_WEEK_MSG, 'warn', { duration: 5500 }); return; }
+  if (wstate === 'past' || wstate === 'locked') { closeModal('modalAttEdit'); weekLockedMsg(w, wstate); return; }
 
   const status = attEditStatus();
   const prevRec = recOf(s.attendance ? s.attendance[w.id] : null);
@@ -4116,18 +4215,21 @@ function openWeekLock(wid) {
   const w = getWeek(wid);
   if (!w) return;
   weekLockId = w.id;
-  weekLockMode = w.locked ? 'unlock' : 'lock';
+  const isPastOnly = !w.locked && weekState(w) === 'past';
+  weekLockMode = (w.locked || isPastOnly) ? 'unlock' : 'lock';
   const isUnlock = weekLockMode === 'unlock';
-  $('#lockWeekTitle').textContent = isUnlock ? 'فتح قفل الأسبوع' : 'قفل الأسبوع';
+  $('#lockWeekTitle').textContent = isPastOnly ? 'فتح أسبوع ماضي للتعديل' : (isUnlock ? 'فتح قفل الأسبوع' : 'قفل الأسبوع');
   $('#lockWeekSub').textContent = w.label + ' — ' + (w.date || '');
   $('#lockWeekIcon').innerHTML = '<i class="fa-solid ' + (isUnlock ? 'fa-lock-open' : 'fa-lock') + '"></i>';
   $('#lockWeekPassBox').classList.toggle('hidden', !isUnlock);
   $('#weekLockPass').value = '';
   $('#lockWeekError').textContent = '';
-  $('#weekLockBtn').innerHTML = '<i class="fa-solid ' + (isUnlock ? 'fa-lock-open' : 'fa-lock') + '"></i>' + (isUnlock ? 'فتح القفل' : 'قفل الأسبوع');
-  $('#lockWeekNote').textContent = isUnlock
-    ? 'أدخل مفتاح الإدارة لفك القفل والسماح بتعديل الحضور والأوقات.'
-    : 'بعد القفل لا يمكن تعديل حضور هذا الأسبوع أو أوقاته أو حذفه إلا بعد فك القفل بمفتاح الإدارة.';
+  $('#weekLockBtn').innerHTML = '<i class="fa-solid ' + (isUnlock ? 'fa-lock-open' : 'fa-lock') + '"></i>' + (isPastOnly ? 'فتح للتعديل' : (isUnlock ? 'فتح القفل' : 'قفل الأسبوع'));
+  $('#lockWeekNote').textContent = isPastOnly
+    ? 'هذا أسبوع ماضي — أدخل مفتاح الإدارة لفتحه للتعديل. كل تغيير سيُسجَّل في سجل التدقيق.'
+    : isUnlock
+      ? 'أدخل مفتاح الإدارة لفك القفل والسماح بتعديل الحضور والأوقات.'
+      : 'بعد القفل لا يمكن تعديل حضور هذا الأسبوع أو أوقاته أو حذفه إلا بعد فك القفل بمفتاح الإدارة.';
   openModal('modalWeekLock');
   if (isUnlock) setTimeout(() => $('#weekLockPass').focus(), 80);
 }
@@ -4139,6 +4241,7 @@ async function handleWeekLockSubmit(e) {
   if (!w) return;
   if (weekLockMode === 'lock') {
     w.locked = true;
+    w.pastUnlocked = false;
     w.updatedAt = now();
     saveState(); render();
     closeModal('modalWeekLock');
@@ -4164,10 +4267,11 @@ async function handleWeekLockSubmit(e) {
     return;
   }
   w.locked = false;
+  w.pastUnlocked = true;
   w.updatedAt = now();
   saveState(); render();
   closeModal('modalWeekLock');
-  toast('تم فتح قفل ' + w.label + ' — يمكنك التعديل الآن', 'ok', { duration: 5000 });
+  toast('تم فتح ' + w.label + ' للتعديل — كل تغيير سيُسجَّل في سجل التدقيق.', 'ok', { duration: 5500 });
 }
 
 let editWeekId = null;
@@ -4320,7 +4424,9 @@ function fillAbsences(weeksArr) {
   let changed = 0;
   const t = now();
   weeksArr.forEach(w => {
-    if (w.locked) return;
+    if (!w) return;
+    /* الأسبوع المستقبلي والماضي غير المفتوح والمقفول لا تُمسّ */
+    if (weekState(w) !== 'current') return;
     studentsSorted().forEach(s => {
       if (!s.attendance) s.attendance = {};
       const cur = recStatus(s.attendance[w.id]);
@@ -4992,7 +5098,7 @@ function hideLock() {
   if (!$('.modal.open')) document.body.style.overflow = '';
 }
 
-async function tryUnlock() {
+async function tryUnlock(autoRetry) {
   const inp = $('#lockPin');
   const err = $('#lockError');
   if (!inp) return;
@@ -5035,7 +5141,16 @@ async function tryUnlock() {
     }
     inp.select();
   } catch (e) {
-    if (err) err.textContent = 'تعذر الاتصال بالخادم — تحقق من الإنترنت وحاول مجدداً';
+    /* مهلة = الخادم يستيقظ (cold start) — ليست محاولة خاطئة ولا تُحتسب في القفل */
+    if (e && e.message === 'timeout') {
+      if (err) err.textContent = autoRetry
+        ? 'الخادم بطيء الآن ولم يستجب — أعد المحاولة بعد نصف دقيقة. المفتاح لم يُرفض.'
+        : 'الخادم يستيقظ الآن (قد يستغرق حتى دقيقة) — جارٍ إعادة المحاولة…';
+      if (autoRetry) inp.select();
+      else setTimeout(function () { if (!adminSessionUnlocked()) tryUnlock(true); }, 2000);
+    } else if (err) {
+      err.textContent = 'تعذر الاتصال بالخادم — تحقق من الإنترنت وحاول مجدداً';
+    }
   } finally {
     if (btn) btn.disabled = false;
   }

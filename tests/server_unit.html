@@ -34,13 +34,13 @@
 </head>
 <body>
 <h1>اختبار وحدات الخادم (محلي)</h1>
-<p class="muted">يقرأ <code>apps-script-Bukhari.gs</code> من القرص، يحيد بصمة المفتاح قبل التقييم، ويقيّم الدوال النقية فقط.</p>
+<p class="muted">يقرأ <code>apps-script-Bukhari.gs</code> من القرص، يحيد بصمة المفتاح قبل التقييم، ويقيّم الدوال النقية مع محاكاة بسيطة لخدمات Apps Script.</p>
 <p id="status">جارٍ تحميل <code>../apps-script-Bukhari.gs</code> …</p>
 <ul id="results"></ul>
 <p id="summary">لم يكتمل بعد.</p>
 <div class="box">
   <strong>آمن:</strong> لا اتصال شبكي سوى جلب <code>.gs</code> المحلي، ولا كتابة على الإنتاج.<br>
-  <strong>بلا محاكاة:</strong> لا حاجة لـ<code>SpreadsheetApp</code>/<code>PropertiesService</code>/<code>ScriptApp</code> لأن الكود لا ينفّذ شيئاً عند التحميل، والدوال المختبَرة نقية.<br>
+  <strong>محاكاة محلية:</strong> <code>SpreadsheetApp</code> و<code>PropertiesService</code> و<code>ScriptApp</code> و<code>Utilities</code> و<code>ContentService</code> و<code>LockService</code> كلها كائنات وهمية في الذاكرة، بلا أي اتصال بجوجل.<br>
   <strong>ملف .gs:</strong> مستبعد من git؛ إن ظهر 404 فضع الملف في جذر المستودع وافتح الصفحة عبر <code>python -m http.server 8765</code> لا عبر <code>file://</code>.
 </div>
 <script>
@@ -53,6 +53,161 @@
   var passed = 0;
   var failed = 0;
   var started = false;
+
+  /* ---------- محاكاة خدمات Apps Script (كلها في الذاكرة، بلا شبكة) ---------- */
+  function pad2_(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* منسّق تواريخ حتمي: يستخدم إزاحة ثابتة +180 دقيقة كما في APP_TZ_OFFSET_MIN
+     بدل قاعدة بيانات المناطق الزمنية. مدخلات الاختبار UTC وفي ديسمبر (بلا توقيت صيفي)،
+     فالناتج مطابق لتوقيت دمشق. */
+  function makeUtilities_() {
+    return {
+      DigestAlgorithm: { SHA_256: 'SHA_256' },
+      Charset: { UTF_8: 'UTF_8' },
+      computeDigest: function () {
+        var out = [];
+        for (var i = 0; i < 32; i++) { out.push(0); }
+        return out;
+      },
+      formatDate: function (date, tz, fmt) {
+        var off = /Damascus/.test(String(tz || '')) ? 180 : 0;
+        var d = new Date(date.getTime() + off * 60000);
+        var parts = {
+          yyyy: d.getUTCFullYear(),
+          MM: pad2_(d.getUTCMonth() + 1),
+          dd: pad2_(d.getUTCDate()),
+          HH: pad2_(d.getUTCHours()),
+          mm: pad2_(d.getUTCMinutes()),
+          ss: pad2_(d.getUTCSeconds())
+        };
+        return String(fmt).replace(/yyyy|MM|dd|HH|mm|ss/g, function (token) { return parts[token]; });
+      },
+      base64Encode: function (s) { return String(s); },
+      base64Decode: function (s) { return String(s); }
+    };
+  }
+
+  function makeProperties_(store) {
+    store = store || {};
+    var api = {
+      getProperty: function (k) {
+        var key = String(k);
+        return Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null;
+      },
+      setProperty: function (k, v) { store[String(k)] = String(v); return api; },
+      deleteProperty: function (k) { delete store[String(k)]; },
+      getProperties: function () {
+        var copy = {};
+        Object.keys(store).forEach(function (k) { copy[k] = store[k]; });
+        return copy;
+      }
+    };
+    return { getScriptProperties: function () { return api; }, _api: api, _store: store };
+  }
+
+  function makeScriptApp_() {
+    var created = [];
+    return {
+      WeekDay: {
+        SUNDAY: 'SUNDAY', MONDAY: 'MONDAY', TUESDAY: 'TUESDAY', WEDNESDAY: 'WEDNESDAY',
+        THURSDAY: 'THURSDAY', FRIDAY: 'FRIDAY', SATURDAY: 'SATURDAY'
+      },
+      getProjectTriggers: function () { return created.slice(); },
+      newTrigger: function (handler) {
+        var trigger = {
+          handler: handler,
+          _deleted: false,
+          getHandlerFunction: function () { return handler; },
+          deleteTrigger: function () { trigger._deleted = true; }
+        };
+        var chain = {
+          timeBased: function () { return chain; },
+          everyMinutes: function () { return chain; },
+          everyHours: function () { return chain; },
+          atHour: function () { return chain; },
+          onWeekDay: function () { return chain; },
+          create: function () { created.push(trigger); return trigger; }
+        };
+        return chain;
+      }
+    };
+  }
+
+  function makeRange_() {
+    var range = {};
+    ['setFontWeight', 'setBackground', 'setFontColor', 'setValue', 'setValues',
+      'setNumberFormat', 'setHorizontalAlignment', 'setWrap', 'setNote', 'clearContent'
+    ].forEach(function (name) {
+      range[name] = function () { return range; };
+    });
+    range.getValues = function () { return []; };
+    range.getValue = function () { return ''; };
+    return range;
+  }
+
+  function makeSheet_() {
+    var sheet = {
+      appendRow: function () { return sheet; },
+      getLastRow: function () { return 0; },
+      getLastColumn: function () { return 0; },
+      getRange: function () { return makeRange_(); },
+      clear: function () { return sheet; },
+      hideSheet: function () { return sheet; },
+      showSheet: function () { return sheet; },
+      setRightToLeft: function () { return sheet; },
+      getName: function () { return 'stub'; }
+    };
+    return sheet;
+  }
+
+  function makeSpreadsheetApp_() {
+    var ss = {
+      getSheetByName: function () { return null; },
+      insertSheet: function () { return makeSheet_(); },
+      getSheets: function () { return []; },
+      getId: function () { return 'stub'; }
+    };
+    return { openById: function () { return ss; }, getActiveSpreadsheet: function () { return ss; } };
+  }
+
+  function makeContentService_() {
+    return {
+      MimeType: { JSON: 'application/json', JAVASCRIPT: 'application/javascript', TEXT: 'text/plain' },
+      createTextOutput: function (text) {
+        return {
+          _text: String(text),
+          setMimeType: function () { return this; },
+          getContent: function () { return this._text; }
+        };
+      }
+    };
+  }
+
+  function makeLockService_() {
+    return {
+      getScriptLock: function () {
+        return { waitLock: function () {}, tryLock: function () { return true; }, releaseLock: function () {} };
+      },
+      getDocumentLock: function () {
+        return { waitLock: function () {}, tryLock: function () { return true; }, releaseLock: function () {} };
+      }
+    };
+  }
+
+  /* ---------- مساعدات الفحص ---------- */
+  function needFn_(api, name) {
+    if (typeof api[name] !== 'function') {
+      throw new Error('الدالة ' + name + ' غير موجودة في هذه النسخة من الخادم');
+    }
+  }
+
+  function findById_(list, id) {
+    var found = null;
+    (list || []).forEach(function (item) {
+      if (item && item.id === id) { found = item; }
+    });
+    return found;
+  }
 
   function show(okFlag, name, detail) {
     var li = document.createElement('li');
@@ -159,6 +314,61 @@
     attendance: {}, events: {}
   };
 
+  /* ---------- بيانات حارس الأسابيع (تاريخ ثابت) ---------- */
+  var GUARD_TODAY = '2026-12-02';
+
+  function gweek_(id, date, n, extra) {
+    var w = {
+      id: id, date: date, weekNumber: n, label: 'أسبوع ' + n, isDefault: false,
+      deleted: false, pastUnlocked: false,
+      p1Start: '20:00', p1End: '21:00', p2Start: '21:15', p2End: '22:15',
+      createdAt: 1000 + n, updatedAt: 1000 + n
+    };
+    if (extra) {
+      Object.keys(extra).forEach(function (k) { w[k] = extra[k]; });
+    }
+    return w;
+  }
+
+  var G_PAST = gweek_('gpast', '2026-11-25', 4);
+  var G_CUR = gweek_('gcur', '2026-12-02', 5);
+  var G_FUT = gweek_('gfut', '2026-12-09', 6);
+  var G_PAST_UNLOCKED = gweek_('gpast', '2026-11-25', 4, { pastUnlocked: true });
+  var G_CUR_LOCKED = gweek_('gcur', '2026-12-02', 5, { locked: true });
+
+  var G_EVENTS = [{ id: 'ge1', type: 'in', t: Date.UTC(2026, 11, 2, 17, 0) }];
+
+  function copyWeek_(week, extra) {
+    var out = {};
+    Object.keys(week).forEach(function (k) { out[k] = week[k]; });
+    if (extra) {
+      Object.keys(extra).forEach(function (k) { out[k] = extra[k]; });
+    }
+    return out;
+  }
+
+  /* دخول اختباري: أسبوع واحد + طالب واحد بحضور وأحداث لذلك الأسبوع */
+  function guardIncoming_(week, extraWeek, record, events) {
+    var weekCopy = copyWeek_(week, extraWeek);
+    var att = {};
+    att[week.id] = record || { s: 'present', t: Date.UTC(2026, 11, 2, 17, 0), u: 1 };
+    var evs = {};
+    evs[week.id] = events || G_EVENTS;
+    return {
+      weeks: [weekCopy],
+      students: [{
+        id: 's1', serialNumber: 1, firstName: 'طالب', fullName: 'طالب تجريبي',
+        createdAt: 1000, updatedAt: 2000, deleted: false,
+        attendance: att, events: evs
+      }]
+    };
+  }
+
+  /* مفاتيح الأجهزة: بصمات وهمية صالحة الشكل (64 hex) */
+  var MASTER_HASH = 'ab'.repeat(32);
+  var KEY_ACTIVE = 'cd'.repeat(32);
+  var KEY_REVOKED = 'ef'.repeat(32);
+
   /* ---------- التشغيل ---------- */
   function run(src) {
     started = true;
@@ -198,19 +408,34 @@
     }
 
     var api;
+    var props = makeProperties_();
+    var scriptApp = makeScriptApp_();
+    var utilities = makeUtilities_();
+    var spreadsheets = makeSpreadsheetApp_();
+    var content = makeContentService_();
+    var locks = makeLockService_();
+    var consoleStub = { log: function () {}, error: function () {}, warn: function () {} };
     try {
       var names = ['tsOf_', 'periodsOf_', 'weekStats_', 'periodStats_', 'mergeEvents_',
-        'mergeStudent_', 'mergeStates_', 'tokenOk_', 'recOf_'];
+        'mergeStudent_', 'mergeStates_', 'tokenOk_', 'recOf_',
+        'BUILD', 'todayISO_', 'currentWeekOf_', 'weekGuardReason_', 'applyWeekGuards_',
+        'masterTokenOk_', 'deviceOf_', 'noteReject_', 'readReject_',
+        'keepAlive_', 'ensureKeepAliveTrigger_'];
+      /* typeof على اسم غير معرّف آمن، فلا يفشل التقييم كله إن غابت دوال النسخة الجديدة */
       var body = clean + '\nreturn {' + names.map(function (n) {
-        return n + ': ' + n;
-      }).join(',') + '};';
-      api = new Function(body)();
+        return n + ': (typeof ' + n + " !== 'undefined' ? " + n + ' : undefined)';
+      }).join(',') +
+        ', setMasterHash: function (v) { ADMIN_TOKEN_HASH = String(v || ""); }};';
+      api = new Function(
+        'SpreadsheetApp', 'PropertiesService', 'ScriptApp', 'Utilities',
+        'ContentService', 'LockService', 'console', body
+      )(spreadsheets, props, scriptApp, utilities, content, locks, consoleStub);
     } catch (err) {
       show(false, 'تقييم دوال الخادم', (err && err.message) ? err.message : String(err));
       finish();
       return;
     }
-    show(true, 'تقييم دوال الخادم', 'دون أي محاكاة');
+    show(true, 'تقييم دوال الخادم', 'مع محاكاة في الذاكرة');
 
     assert('tsOf_: 21:00 بتوقيت المسجد = 18:00 UTC', function () {
       eq(api.tsOf_(DATE, '21:00'), Date.UTC(2026, 10, 26, 18, 0), 'tsOf_');
@@ -326,6 +551,229 @@
       eq(api.tokenOk_(''), false, 'فارغة');
       eq(api.tokenOk_('0'.repeat(64)), false, 'بصمة غير مطابقة');
       return 'لا مفتاح في الصفحة';
+    });
+
+    /* ================= النسخة 4.1.0: حراسة الأسابيع ومفاتيح الأجهزة ================= */
+
+    assert('BUILD = 4.1.0-weeks-keys-1', function () {
+      eq(api.BUILD, '4.1.0-weeks-keys-1', 'BUILD');
+      return api.BUILD;
+    });
+
+    assert('حارس الأسابيع: currentWeekOf_ يختار الأقرب غير المحذوف', function () {
+      needFn_(api, 'currentWeekOf_');
+      var deletedCur = gweek_('gdel', '2026-12-02', 5, { deleted: true });
+      var cw = api.currentWeekOf_([G_PAST, deletedCur, G_CUR], GUARD_TODAY);
+      eq(cw && cw.id, 'gcur', 'الأسبوع الحالي');
+      eq(api.currentWeekOf_([G_FUT], GUARD_TODAY), null, 'لا أسبوع سابق');
+      eq(api.currentWeekOf_([], GUARD_TODAY), null, 'قائمة فارغة');
+      return 'gcur';
+    });
+
+    assert('حارس الأسابيع: weekGuardReason_ يصنّف future/past/current', function () {
+      needFn_(api, 'weekGuardReason_');
+      var cw = api.currentWeekOf_([G_PAST, G_CUR, G_FUT], GUARD_TODAY);
+      eq(api.weekGuardReason_(G_FUT, cw, GUARD_TODAY), 'future', 'مستقبلي');
+      eq(api.weekGuardReason_(G_PAST, cw, GUARD_TODAY), 'past', 'ماضي');
+      eq(api.weekGuardReason_(G_CUR, cw, GUARD_TODAY), '', 'حالي');
+      return '3 حالات';
+    });
+
+    assert('حارس الأسابيع: أسبوع مستقبلي يُشال حضوره', function () {
+      needFn_(api, 'applyWeekGuards_');
+      var current = { weeks: [G_PAST, G_CUR, G_FUT], students: [] };
+      var res = api.applyWeekGuards_(current, guardIncoming_(G_FUT), GUARD_TODAY);
+      var student = findById_(res.state && res.state.students, 's1');
+      if (!student) throw new Error('الطالب مفقود من الناتج');
+      eq(student.attendance.gfut, undefined, 'حضور الأسبوع المستقبلي');
+      eq(student.events.gfut, undefined, 'أحداث الأسبوع المستقبلي');
+      return 'rejected=' + (res.rejected || []).length;
+    });
+
+    assert('حارس الأسابيع: أسبوع ماضي يُشال حضوره', function () {
+      needFn_(api, 'applyWeekGuards_');
+      var current = { weeks: [G_PAST, G_CUR], students: [] };
+      var res = api.applyWeekGuards_(current, guardIncoming_(G_PAST), GUARD_TODAY);
+      var student = findById_(res.state && res.state.students, 's1');
+      if (!student) throw new Error('الطالب مفقود من الناتج');
+      eq(student.attendance.gpast, undefined, 'حضور الأسبوع الماضي');
+      eq(student.events.gpast, undefined, 'أحداث الأسبوع الماضي');
+      return 'rejected=' + (res.rejected || []).length;
+    });
+
+    assert('حارس الأسابيع: أسبوع ماضي مع pastUnlocked يُقبل', function () {
+      needFn_(api, 'applyWeekGuards_');
+      var current = { weeks: [G_PAST_UNLOCKED, G_CUR], students: [] };
+      var incoming = guardIncoming_(G_PAST, { pastUnlocked: true });
+      var res = api.applyWeekGuards_(current, incoming, GUARD_TODAY);
+      var student = findById_(res.state && res.state.students, 's1');
+      if (!student) throw new Error('الطالب مفقود من الناتج');
+      if (!student.attendance.gpast) throw new Error('حضور الماضي المفتوح أُشيل');
+      eq(student.attendance.gpast.s, 'present', 'حضور الماضي المفتوح');
+      if (!student.events.gpast) throw new Error('أحداث الماضي المفتوح أُشيلت');
+      eq((res.rejected || []).length, 0, 'لا رفض');
+      return 'مقبول';
+    });
+
+    assert('حارس الأسابيع: أسبوع مقفول يُشال حضوره مع بقاء التسمية', function () {
+      needFn_(api, 'applyWeekGuards_');
+      var current = { weeks: [G_PAST, G_CUR_LOCKED], students: [] };
+      var incoming = guardIncoming_(G_CUR_LOCKED, { label: 'تسمية جديدة' });
+      var res = api.applyWeekGuards_(current, incoming, GUARD_TODAY);
+      var student = findById_(res.state && res.state.students, 's1');
+      var week = findById_(res.state && res.state.weeks, 'gcur');
+      if (!student) throw new Error('الطالب مفقود من الناتج');
+      if (!week) throw new Error('الأسبوع مفقود من الناتج');
+      eq(student.attendance.gcur, undefined, 'حضور الأسبوع المقفول');
+      eq(student.events.gcur, undefined, 'أحداث الأسبوع المقفول');
+      eq(week.label, 'تسمية جديدة', 'بيانات الأسبوع لا تُشال');
+      var lockedReject = null;
+      (res.rejected || []).forEach(function (item) {
+        if (item && item.id === 'gcur') lockedReject = item;
+      });
+      if (!lockedReject || String(lockedReject.reason).indexOf('locked') === -1) {
+        throw new Error('لم يُسجَّل سبب locked');
+      }
+      return 'التسمية محفوظة';
+    });
+
+    assert('حارس الأسابيع: فتح القفل (locked=false) يسمح بالتعديل', function () {
+      needFn_(api, 'applyWeekGuards_');
+      var current = { weeks: [G_PAST, G_CUR_LOCKED], students: [] };
+      var incoming = guardIncoming_(G_CUR_LOCKED, { locked: false });
+      var res = api.applyWeekGuards_(current, incoming, GUARD_TODAY);
+      var student = findById_(res.state && res.state.students, 's1');
+      var week = findById_(res.state && res.state.weeks, 'gcur');
+      if (!student) throw new Error('الطالب مفقود من الناتج');
+      if (!student.attendance.gcur) throw new Error('الحضور أُشيل رغم فتح القفل');
+      eq(student.attendance.gcur.s, 'present', 'حضور بعد فتح القفل');
+      if (week) eq(week.locked, false, 'حالة القفل');
+      return 'مقبول';
+    });
+
+    assert('حارس الأسابيع: حذف أسبوع مقفول يُلغى', function () {
+      needFn_(api, 'applyWeekGuards_');
+      var current = { weeks: [G_PAST, G_CUR_LOCKED], students: [] };
+      var incoming = {
+        weeks: [copyWeek_(G_CUR_LOCKED, { deleted: true })],
+        students: []
+      };
+      var res = api.applyWeekGuards_(current, incoming, GUARD_TODAY);
+      var week = findById_(res.state && res.state.weeks, 'gcur');
+      if (!week) throw new Error('الأسبوع مفقود من الناتج');
+      eq(week.deleted, false, 'حذف الأسبوع المقفول مرفوض');
+      return 'deleted=false';
+    });
+
+    assert('حارس الأسابيع: rejected يحتوي السبب الصحيح', function () {
+      needFn_(api, 'applyWeekGuards_');
+      var current = { weeks: [G_PAST, G_CUR_LOCKED, G_FUT], students: [] };
+      var incoming = {
+        weeks: [copyWeek_(G_PAST), copyWeek_(G_CUR_LOCKED), copyWeek_(G_FUT)],
+        students: [{
+          id: 's1', attendance: {
+            gpast: { s: 'present', t: 1, u: 1 },
+            gcur: { s: 'present', t: 1, u: 1 },
+            gfut: { s: 'present', t: 1, u: 1 }
+          }, events: {}
+        }]
+      };
+      var res = api.applyWeekGuards_(current, incoming, GUARD_TODAY);
+      var byId = {};
+      (res.rejected || []).forEach(function (item) {
+        if (item && item.id) byId[item.id] = item;
+      });
+      function reasonOf_(id) {
+        if (!byId[id]) throw new Error('لا رفض للأسبوع ' + id);
+        return String(byId[id].reason || '');
+      }
+      if (reasonOf_('gpast').indexOf('past') === -1) throw new Error('سبب الماضي مفقود');
+      if (reasonOf_('gcur').indexOf('locked') === -1) throw new Error('سبب القفل مفقود');
+      if (reasonOf_('gfut').indexOf('future') === -1) throw new Error('سبب المستقبل مفقود');
+      eq(byId.gfut.number, 6, 'رقم الأسبوع في rejected');
+      if (!byId.gfut.label) throw new Error('تسمية الأسبوع مفقودة في rejected');
+      return 'past + locked + future';
+    });
+
+    assert('todayISO_ يرجع تاريخ دمشق', function () {
+      needFn_(api, 'todayISO_');
+      var got = api.todayISO_();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(got))) {
+        throw new Error('الصيغة غير صحيحة: ' + String(got));
+      }
+      var expected = new Date(Date.now() + 180 * 60000).toISOString().slice(0, 10);
+      eq(got, expected, 'تاريخ دمشق (UTC+3)');
+      return got;
+    });
+
+    /* مفاتيح الأجهزة: المفتاح الرئيسي وهمي، ومفاتيح الجهاز في Script Properties */
+    function setupKeys_() {
+      api.setMasterHash(MASTER_HASH);
+      props._api.setProperty('ADMIN_KEYS', JSON.stringify([
+        { id: 'k1', label: 'جهاز الاستقبال', hash: KEY_ACTIVE, active: true, createdAt: 100 },
+        { id: 'k2', label: 'جهاز ملغى', hash: KEY_REVOKED, active: false, createdAt: 200 }
+      ]));
+    }
+
+    assert('مفاتيح الأجهزة: مفتاح نشط يُقبل', function () {
+      needFn_(api, 'tokenOk_');
+      setupKeys_();
+      eq(api.tokenOk_(KEY_ACTIVE), true, 'مفتاح نشط');
+      eq(api.tokenOk_(KEY_ACTIVE.toUpperCase()), true, 'حالة الأحرف');
+      eq(api.tokenOk_(MASTER_HASH), true, 'المفتاح الرئيسي');
+      eq(api.tokenOk_('9'.repeat(64)), false, 'بصمة غير معروفة');
+      return 'نشط + رئيسي';
+    });
+
+    assert('مفاتيح الأجهزة: مفتاح ملغى يُرفض', function () {
+      needFn_(api, 'tokenOk_');
+      setupKeys_();
+      eq(api.tokenOk_(KEY_REVOKED), false, 'المفتاح الملغى');
+      return 'مرفوض';
+    });
+
+    assert('مفاتيح الأجهزة: masterTokenOk للمفتاح الرئيسي فقط', function () {
+      needFn_(api, 'masterTokenOk_');
+      setupKeys_();
+      eq(api.masterTokenOk_(MASTER_HASH), true, 'الرئيسي');
+      eq(api.masterTokenOk_(KEY_ACTIVE), false, 'مفتاح جهاز');
+      eq(api.masterTokenOk_(''), false, 'فارغ');
+      return 'الرئيسي فقط';
+    });
+
+    assert('مفاتيح الأجهزة: deviceOf يرجع التسمية', function () {
+      needFn_(api, 'deviceOf_');
+      setupKeys_();
+      var dev = api.deviceOf_(KEY_ACTIVE);
+      if (!dev) throw new Error('لم يرجع جهازاً للمفتاح النشط');
+      eq(dev.id, 'k1', 'معرّف الجهاز');
+      eq(dev.label, 'جهاز الاستقبال', 'تسمية الجهاز');
+      eq(api.deviceOf_(KEY_REVOKED), null, 'المفتاح الملغى');
+      var masterDev = api.deviceOf_(MASTER_HASH);
+      if (!masterDev || !masterDev.label) throw new Error('المفتاح الرئيسي بلا جهاز/تسمية');
+      return 'k1 + master';
+    });
+
+    assert('LAST_WEEK_REJECT يُخزَّن ويُقرأ', function () {
+      needFn_(api, 'noteReject_');
+      needFn_(api, 'readReject_');
+      var items = [{ id: 'gfut', number: 6, label: 'أسبوع 6', reason: 'future' }];
+      api.noteReject_(items);
+      var stored = props._api.getProperty('LAST_WEEK_REJECT');
+      if (!stored) throw new Error('لم تُكتب الخاصية LAST_WEEK_REJECT');
+      var got = api.readReject_();
+      var text = typeof got === 'string' ? got : JSON.stringify(got);
+      if (text.indexOf('gfut') === -1) throw new Error('المعرّف غير موجود في المقروء');
+      if (text.indexOf('future') === -1) throw new Error('السبب غير موجود في المقروء');
+      return 'مخزَّن ومقروء';
+    });
+
+    assert('keepAlive_ و ensureKeepAliveTrigger_ لا ترمي مع المحاكاة', function () {
+      needFn_(api, 'ensureKeepAliveTrigger_');
+      needFn_(api, 'keepAlive_');
+      api.ensureKeepAliveTrigger_();
+      api.keepAlive_();
+      return 'بلا استثناء';
     });
 
     finish();

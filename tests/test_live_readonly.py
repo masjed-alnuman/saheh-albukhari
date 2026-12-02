@@ -26,9 +26,11 @@ SITE = os.environ.get('BUKHARI_SITE', 'https://masjed-alnuman.github.io/saheh-al
 if not SITE.endswith('/'):
     SITE += '/'
 TIMEOUT = 60
-APP_VERSION = '4.0.0'
+SITE_VERSION = '4.1.0'
+SERVER_BUILD = '4.1.0'
 HEX64 = re.compile(r'\b[0-9a-fA-F]{64}\b')
 HEX64_FULL = re.compile(r'^[0-9a-fA-F]{64}$')
+ISO_DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 
 PASSED = 0
 FAILED = 0
@@ -132,7 +134,9 @@ def resolve_admin_hash():
     if not os.path.isfile(path):
         return None
     with open(path, 'r', encoding='utf-8', errors='replace') as fh:
-        found = HEX64.findall(fh.read())
+        text = fh.read()
+    match = re.search(r'^\s*sha256\s*=\s*([0-9a-fA-F]{64})\s*$', text, re.M)
+    found = [match.group(1)] if match else HEX64.findall(text)
     if not found:
         return None
     value = found[0].lower()
@@ -151,10 +155,25 @@ def api_post(webhook, body):
     return json.loads(http_post(webhook, body))
 
 
+def hash_fields(obj, path='root'):
+    """يجمع مسارات أي حقل اسمه hash حتى نتأكد أن الخادم لا يعيد البصمات."""
+    hits = []
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            child = path + '.' + str(key)
+            if str(key).lower() == 'hash':
+                hits.append(child)
+            hits.extend(hash_fields(value, child))
+    elif isinstance(obj, list):
+        for index, value in enumerate(obj):
+            hits.extend(hash_fields(value, '%s[%d]' % (path, index)))
+    return hits
+
+
 def check_live_site():
     print('\n== الموقع المنشور ==')
     html = http_get(SITE + 'index.html')
-    ok('الموقع: VERSION %s' % APP_VERSION, ("const VERSION = '%s';" % APP_VERSION) in html)
+    ok('الموقع: VERSION %s' % SITE_VERSION, ("const VERSION = '%s';" % SITE_VERSION) in html)
     ok('الموقع: وسم CSP موجود',
        'http-equiv="Content-Security-Policy"' in html and "default-src 'self'" in html)
     ok('الموقع: لا يحتوي SCRIPT_CODE', 'SCRIPT_CODE' not in html)
@@ -172,7 +191,7 @@ def check_server(webhook):
     print('\n== الخادم: قراءة فقط ==')
     ping = api_get(webhook, {'action': 'ping'})
     ok('ping: ok', ping.get('ok') is True)
-    ok('ping: بناء %s' % APP_VERSION, str(ping.get('build') or '').startswith(APP_VERSION),
+    ok('ping: بناء %s' % SERVER_BUILD, str(ping.get('build') or '').startswith(SERVER_BUILD),
        'build=' + str(ping.get('build')))
 
     admin_hash = resolve_admin_hash()
@@ -261,6 +280,47 @@ def check_server(webhook):
            'v=' + str(after.get('v')))
     else:
         skip('v بعد كل الفحوص لم يتغيّر', 'لا يوجد v مرجعي')
+
+    print('\n== الخادم: عقد 4.1.0 (أسابيع + مفاتيح أجهزة) ==')
+    if not admin_hash:
+        skip('state: today بصيغة ISO', 'لا بصمة متاحة')
+        skip('state: device مع label', 'لا بصمة متاحة')
+    else:
+        st = api_get(webhook, {'action': 'state', 'h': admin_hash})
+        today = str(st.get('today') or '')
+        ok('state: today بصيغة ISO yyyy-MM-dd', bool(ISO_DATE.match(today)),
+           'today=' + today)
+        device = st.get('device')
+        has_device = isinstance(device, dict) and bool(str(device.get('label') or '').strip())
+        ok('state: device مع label', has_device,
+           'label=' + (str(device.get('label')) if isinstance(device, dict) else 'غائب'))
+
+    keys_pub = api_get(webhook, {'action': 'keys', 'op': 'list'})
+    ok('keys list بلا مفتاح -> unauthorized',
+       keys_pub.get('ok') is False and keys_pub.get('error') == 'unauthorized',
+       'error=' + str(keys_pub.get('error')))
+    pub_hits = hash_fields(keys_pub)
+    ok('keys list بلا مفتاح لا يكشف hash', not pub_hits,
+       'عدد حقول hash=%d' % len(pub_hits))
+
+    if admin_hash:
+        keys_auth = api_get(webhook, {'action': 'keys', 'op': 'list', 'h': admin_hash})
+        ok('keys list بمفتاح الإدارة -> ok', keys_auth.get('ok') is True)
+        auth_hits = hash_fields(keys_auth)
+        ok('keys list بمفتاح الإدارة بلا hash', not auth_hits,
+           'عدد حقول hash=%d' % len(auth_hits))
+        keys = keys_auth.get('keys')
+        ok('keys list يرجع قائمة المفاتيح', isinstance(keys, list),
+           'عدد المفاتيح=%d' % (len(keys) if isinstance(keys, list) else 0))
+    else:
+        skip('keys list بمفتاح الإدارة -> ok', 'لا بصمة متاحة')
+        skip('keys list بمفتاح الإدارة بلا hash', 'لا بصمة متاحة')
+        skip('keys list يرجع قائمة المفاتيح', 'لا بصمة متاحة')
+
+    add_pub = api_get(webhook, {'action': 'keys', 'op': 'add', 'label': 'readonly-test'})
+    ok('keys add بلا مفتاح -> unauthorized',
+       add_pub.get('ok') is False and add_pub.get('error') == 'unauthorized',
+       'error=' + str(add_pub.get('error')))
 
 
 def main():
