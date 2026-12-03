@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const CACHE_NAME = 'bukhari-shell-v3';
+const CACHE_NAME = 'bukhari-shell-v4';
 const CACHE_PREFIX = 'bukhari-shell-';
 const OFFLINE_URL = './index.html';
 const NETWORK_TIMEOUT = 6000;
