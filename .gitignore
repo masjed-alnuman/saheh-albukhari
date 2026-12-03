@@ -1,5 +1,6 @@
 # لا ترفع هذه الملفات إلى GitHub
 _tools/
 _backup/
+print/
 apps-script-Bukhari.gs
 desktop.ini
