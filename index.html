@@ -738,9 +738,9 @@ pre.code{
     --row-hover:#1B2620;
     --hover-bg:#1E2A23;
     --active-cell:#16281C;
-    --btn-primary-bg:#EEF5F1;
-    --btn-primary-fg:#0B0F0C;
-    --btn-primary-hover:#FFFFFF;
+    --btn-primary-bg:#1E7A33;
+    --btn-primary-fg:#FFFFFF;
+    --btn-primary-hover:#26913F;
     --topbar-bg:rgba(11,15,12,.88);
     --modal-bg:rgba(3,6,4,.72);
     --code-bg:#0B0F0C;
@@ -5286,6 +5286,8 @@ function applyTheme(t, save) {
   }
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', light ? '#F6FAF7' : '#0B0F0C');
+  /* فرض إعادة الرسم بعد تغيّر المتغيّرات (بعض المتصفحات تُبقي طبقات ملتصقة) */
+  void document.documentElement.offsetHeight;
 }
 function toggleTheme() {
   applyTheme(currentTheme() === 'light' ? 'dark' : 'light', true);
